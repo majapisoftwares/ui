@@ -1,5 +1,5 @@
 // Everything CI checks for the library, in one command. CI
-// (.github/workflows/validate.yml) runs only this, after `npm ci`; run it
+// (the Workbench CI, see ci.checks in .majapi/ci.json) runs each step of it; run it
 // before every push, so a push never finds a failure in CI first. It stops at
 // the first failure. The starter (starters/next-app) has its own
 // `npm run verify`, run last here when its dependencies are installed.
