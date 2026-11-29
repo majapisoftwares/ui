@@ -153,6 +153,56 @@ export function tableActionViolations(text) {
         found.push(`${where}: right-align the actions cell (text-right)`);
     }
   }
+  for (const match of text.matchAll(/<DataTableRowAction\b/g)) {
+    const tag = openingTag(text, match.index);
+    if (
+      /\bicon=\{\s*<(?:Trash2?|Delete|Eraser)\w*Icon\b|\blabel=\{[^}]*\b(?:remove|delete|excluir|remover|apagar)\w*/i.test(
+        tag,
+      ) &&
+      !/\bconfirm=/.test(tag)
+    )
+      found.push(
+        "removals ask first: pass `confirm` to DataTableRowAction (ConfirmDialog)",
+      );
+  }
+  return [...new Set(found)];
+}
+
+// JSX attributes hold nested tags (icon={<Trash2Icon />}): the tag ends at
+// the first > outside braces.
+function openingTag(text, start) {
+  let depth = 0;
+  for (let i = start; i < text.length; i++) {
+    if (text[i] === "{") depth++;
+    else if (text[i] === "}") depth--;
+    else if (text[i] === ">" && depth === 0) return text.slice(start, i + 1);
+  }
+  return text.slice(start);
+}
+
+// The page's primary action (New note, Invite) sits in the content, right
+// above what it acts on (DataTable `toolbarEnd`), the same on every page. The
+// shell header holds breadcrumbs and app-wide controls (PreferenceControls),
+// never a labelled action.
+export function shellActionViolations(text) {
+  const found = [];
+  for (const match of text.matchAll(/<AppShell\b/g)) {
+    const tag = openingTag(text, match.index);
+    const at = tag.search(/\sactions=\{/);
+    if (at === -1) continue;
+    let depth = 0,
+      end = tag.indexOf("{", at);
+    for (; end < tag.length; end++) {
+      if (tag[end] === "{") depth++;
+      else if (tag[end] === "}" && --depth === 0) break;
+    }
+    const value = tag.slice(at, end);
+    for (const button of value.matchAll(/<Button\b[^>]*>/g))
+      if (!/\bsize="icon[^"]*"/.test(button[0]))
+        found.push(
+          "the page's primary action goes in the content above the table (DataTable toolbarEnd), not in the AppShell header",
+        );
+  }
   return [...new Set(found)];
 }
 
@@ -205,6 +255,9 @@ async function visit(path) {
       );
     if (consumer)
       for (const rule of tableActionViolations(text))
+        violations.push(`${name}: ${rule}`);
+    if (consumer)
+      for (const rule of shellActionViolations(text))
         violations.push(`${name}: ${rule}`);
     if (consumer)
       for (const rule of navigationViolations(text))

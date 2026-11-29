@@ -13,6 +13,7 @@
 - Não coloque secrets ou dados sensíveis no bundle. Os dados e callbacks demonstrativos não são autenticação: implemente sessão, autorização e validação no servidor antes de conectar dados reais.
 - Antes de cada push, rode `npm run verify`: tudo o que o CI checa, na mesma ordem e com o ambiente do CI. Corrija as falhas aqui; não use o CI para descobrir falhas. O CI só roda `npm run verify` (depois de instalar e preparar o ambiente) e roda uma vez por mudança: no pull request, e no push só na main. Checagem nova (testes, e2e) entra em `scripts/verify.mjs`, nunca só no workflow.
 - Valide também o navegador desktop/mobile antes de publicar.
+- Layout igual entre páginas: ação primária da página no conteúdo, acima da tabela (`toolbarEnd` do `DataTable`), nunca no cabeçalho do `AppShell`; ações de linha com `DataTableRowAction` na última coluna (ícone com Tooltip, sem aumentar a altura da linha); toda remoção pede confirmação (`confirm`/`ConfirmDialog`). Compare cada tela nova com outra do mesmo tipo e revise desktop e telefone (390×844) como em docs/STANDARDS.md.
 - Publique código e evidências no GitHub, atualizando o plano do projeto. Publicar código não autoriza deploy de produção ou geração de custos.
 
 <!-- BEGIN:nextjs-agent-rules -->

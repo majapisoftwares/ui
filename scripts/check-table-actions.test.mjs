@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { tableActionViolations } from "./check-standards.mjs";
+import { shellActionViolations, tableActionViolations } from "./check-standards.mjs";
 
 describe("check:ui: table row actions sit on the right as icon-only buttons with Tooltip", () => {
   it("flags text buttons, native title attributes, and non-final action columns", () => {
@@ -31,7 +31,7 @@ describe("check:ui: table row actions sit on the right as icon-only buttons with
         const columns: ColumnDef<Row, unknown>[] = [
           { id: "name", header: t.name },
         ];
-        <DataTable columns={columns} data={rows} rowActions={(row) => <DataTableRowAction icon={<Trash2Icon />} label={t.remove} onClick={() => remove(row)} />} />
+        <DataTable columns={columns} data={rows} rowActions={(row) => <DataTableRowAction icon={<Trash2Icon />} label={t.remove} confirm={{ title: t.removeQuestion(row.name) }} onClick={() => remove(row)} />} />
       `),
       [],
     );
@@ -39,11 +39,46 @@ describe("check:ui: table row actions sit on the right as icon-only buttons with
       tableActionViolations(`
         <TableCell className="text-right">
           <DataTableRowActions>
-            <DataTableRowAction icon={<Trash2Icon />} label={t.remove} onClick={onRemove} />
+            <DataTableRowAction icon={<Trash2Icon />} label={t.remove} confirm={{ title: t.removeQuestion }} onClick={onRemove} />
+            <DataTableRowAction icon={<PencilIcon />} label={t.rename} onClick={onRename} />
           </DataTableRowActions>
         </TableCell>
       `),
       [],
     );
+  });
+
+  it("flags a removal that doesn't ask first", () => {
+    for (const action of [
+      '<DataTableRowAction icon={<Trash2Icon />} label={t.open} onClick={() => remove(row)} />',
+      '<DataTableRowAction icon={<XIcon />} label={t.removeNote} onClick={() => remove(row)} />',
+    ]) {
+      const found = tableActionViolations(`<DataTable columns={columns} data={rows} rowActions={(row) => ${action}} />`);
+      assert.ok(found.some((entry) => /ask first/.test(entry)), action);
+    }
+  });
+});
+
+describe("check:ui: the page's primary action sits in the content, not in the shell header", () => {
+  it("flags a labelled button in AppShell actions", () => {
+    const found = shellActionViolations(`
+      <AppShell
+        breadcrumbs={[{ label: t.notes }]}
+        actions={
+          <Button onClick={create}>
+            <PlusIcon /> {t.newNote}
+          </Button>
+        }
+      >
+    `);
+    assert.ok(found.some((entry) => /toolbarEnd/.test(entry)), found.join("\n"));
+  });
+
+  it("allows app-wide controls and icon buttons in the header", () => {
+    assert.deepEqual(shellActionViolations(`
+      <AppShell breadcrumbs={[{ label: t.notes }]} actions={<><PreferenceControls /><Button size="icon-sm" aria-label={t.help}><HelpIcon /></Button></>}>
+        <DataTable columns={columns} data={rows} toolbarEnd={() => <Button onClick={create}>{t.newNote}</Button>} />
+      </AppShell>
+    `), []);
   });
 });
