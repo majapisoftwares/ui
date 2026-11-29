@@ -1,8 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 import { MetricStrip } from "@majapisoftwares/ui/patterns/page-header";
-import { DataTable } from "@majapisoftwares/ui/patterns/data-table";
+import {
+  DataTable,
+  DataTableRowAction,
+} from "@majapisoftwares/ui/patterns/data-table";
+import { Button } from "@majapisoftwares/ui/components/button";
 import {
   DetailList,
   DetailsSheet,
@@ -28,16 +33,18 @@ export function DashboardView() {
     { value: "us-east-1", label: "us-east-1" },
   ];
   const [selected, setSelected] = useState<Row | null>(null);
+  const [created, setCreated] = useState(0);
+  const [removed, setRemoved] = useState<string[]>([]);
   // Extra demo rows so the full-height table has something to scroll.
   const rows: Row[] = [
     ...t.rows,
-    ...Array.from({ length: 45 }, (_, i) => ({
+    ...Array.from({ length: 45 + created }, (_, i) => ({
       id: `worker-${i + 1}`,
       name: `worker-${String(i + 1).padStart(2, "0")}`,
       region: i % 3 ? "sa-east-1" : "us-east-1",
       running: i % 4 !== 0,
     })),
-  ];
+  ].filter((row) => !removed.includes(row.id));
   return (
     <>
       <MetricStrip
@@ -60,23 +67,37 @@ export function DashboardView() {
         getRowLabel={(r) => r.name}
         onRowClick={setSelected}
         storageKey="catalog:dashboard-v2"
+        rowActions={(row) => (
+          <DataTableRowAction
+            icon={<Trash2Icon />}
+            label={t.remove}
+            confirm={{ title: t.removeQuestion(row.name) }}
+            onClick={() => setRemoved((ids) => [...ids, row.id])}
+          />
+        )}
         toolbarEnd={() => (
-          <Select
-            items={regions}
-            value={region}
-            onValueChange={(value) => setRegion(value as string)}
-          >
-            <SelectTrigger aria-label={t.region} className="w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {regions.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <>
+            <Select
+              items={regions}
+              value={region}
+              onValueChange={(value) => setRegion(value as string)}
+            >
+              <SelectTrigger aria-label={t.region} className="w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {regions.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button onClick={() => setCreated((count) => count + 1)}>
+              <PlusIcon data-icon="inline-start" />
+              {t.newEnvironment}
+            </Button>
+          </>
         )}
       />
       <DetailsSheet

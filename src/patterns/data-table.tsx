@@ -49,6 +49,7 @@ import {
   SearchIcon,
   XIcon,
 } from "lucide-react";
+import { ConfirmDialog, type ConfirmOptions } from "./confirm-dialog";
 import { fillColumnWidths } from "./data-table-sizing";
 import {
   createTable,
@@ -1641,7 +1642,9 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {toolbarStartContent}
-        {/* On a phone the search takes its own row and the actions wrap below it. */}
+        {/* On a phone the search shares its row only with the columns button;
+            the page's actions (toolbarEnd, often the primary action) get the
+            row below instead of pushing the columns button onto a row alone. */}
         <div className="flex min-w-0 flex-1 basis-80 flex-wrap items-center gap-2">
           <InputGroup className="min-w-0 flex-1 basis-64">
             <InputGroupInput
@@ -1659,16 +1662,19 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
               {formatResultCount(filteredRowCount)}
             </InputGroupAddon>
           </InputGroup>
-          <div className="flex max-w-full flex-wrap items-center gap-2">
-            {toolbarEndContent}
-            <ColumnSettings
-              defaultColumnOrder={defaultColumnOrder}
-              lockedEndColumnIds={lockedEndColumnIds}
-              lockedStartColumnIds={lockedStartColumnIds}
-              onResetColumns={resetColumns}
-              table={table}
-            />
-          </div>
+          {toolbarEndContent ? (
+            <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:order-last max-sm:basis-full">
+              {toolbarEndContent}
+            </div>
+          ) : null}
+          <ColumnSettings
+            defaultColumnOrder={defaultColumnOrder}
+            lockedEndColumnIds={lockedEndColumnIds}
+            lockedStartColumnIds={lockedStartColumnIds}
+            onResetColumns={resetColumns}
+            table={table}
+          />
+
         </div>
       </div>
 
@@ -2779,7 +2785,14 @@ export function DataTableSkeleton() {
   );
 }
 
-/** Groups a row's action buttons, right-aligned, for the last cell of a table row. */
+/**
+ * Groups a row's action buttons, right-aligned, for the last cell of a table
+ * row. The row keeps the height of a text-only row: cells align to the top
+ * (wrapped text keeps its first line level), and the negative vertical margin
+ * makes the 32px buttons take exactly one 20px line, centred on it, by
+ * spilling 6px into the cell's padding on each side. Other cells need no
+ * centring.
+ */
 export function DataTableRowActions({
   children,
   className,
@@ -2790,7 +2803,8 @@ export function DataTableRowActions({
   return (
     <TooltipProvider>
       <div
-        className={cn("flex items-center justify-end gap-1", className)}
+        data-slot="data-table-row-actions"
+        className={cn("-my-1.5 flex items-center justify-end gap-1", className)}
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.stopPropagation()}
       >
@@ -2800,37 +2814,57 @@ export function DataTableRowActions({
   );
 }
 
-/** One row action: an icon-only button with the standard Tooltip and aria-label. */
+/**
+ * One row action: an icon-only button with the standard Tooltip and
+ * aria-label. With `confirm` it asks first (ConfirmDialog) and calls `onClick`
+ * only after the confirmation; removals always pass it.
+ */
 export function DataTableRowAction({
   icon,
   label,
   onClick,
   disabled,
   variant = "ghost",
+  confirm,
 }: {
   icon: React.ReactNode;
   label: string;
-  onClick?: React.MouseEventHandler<HTMLElement>;
+  /** Without `confirm` it gets the click event; after a confirmation, none. */
+  onClick?: (event?: React.MouseEvent<HTMLElement>) => unknown;
   disabled?: boolean;
   variant?: React.ComponentProps<typeof Button>["variant"];
+  confirm?: ConfirmOptions;
 }) {
+  const [confirming, setConfirming] = React.useState(false);
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            type="button"
-            variant={variant}
-            size="icon-sm"
-            aria-label={label}
-            disabled={disabled}
-            onClick={onClick}
-          />
-        }
-      >
-        {icon}
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+    <>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant={variant}
+              size="icon-sm"
+              aria-label={label}
+              aria-haspopup={confirm ? "dialog" : undefined}
+              disabled={disabled}
+              onClick={confirm ? () => setConfirming(true) : onClick}
+            />
+          }
+        >
+          {icon}
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+      {confirm ? (
+        <ConfirmDialog
+          {...confirm}
+          action={confirm.action ?? label}
+          open={confirming}
+          onOpenChange={setConfirming}
+          onConfirm={() => onClick?.()}
+        />
+      ) : null}
+    </>
   );
 }

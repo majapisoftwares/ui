@@ -45,7 +45,7 @@ test("a concurrently mounted table preserves paging and resets after committed d
 test("rowActions adds a locked, right-aligned last column of icon-only buttons with aria-labels", async () => {
   const dom = new JSDOM('<html><body><div id="root"></div></body></html>', { url: "https://example.test", pretendToBeVisual: true });
   const descriptors = new Map<string, PropertyDescriptor | undefined>();
-  for (const key of ["window", "document", "navigator", "HTMLElement", "Element", "Node", "MutationObserver", "NodeFilter", "HTMLFieldSetElement", "HTMLFormElement", "HTMLInputElement", "HTMLButtonElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLAnchorElement", "SVGElement", "Event", "KeyboardEvent", "MouseEvent", "PointerEvent", "FocusEvent", "CustomEvent", "DOMRect", "ResizeObserver", "IntersectionObserver", "CSS", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame", "IS_REACT_ACT_ENVIRONMENT"]) {
+  for (const key of ["window", "document", "navigator", "HTMLElement", "Element", "Node", "MutationObserver", "NodeFilter", "HTMLFieldSetElement", "HTMLFormElement", "HTMLInputElement", "HTMLButtonElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLAnchorElement", "SVGElement", "Event", "KeyboardEvent", "MouseEvent", "PointerEvent", "FocusEvent", "CustomEvent", "DOMRect", "ResizeObserver", "IntersectionObserver", "HTMLSlotElement", "HTMLIFrameElement", "ShadowRoot", "CSS", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame", "IS_REACT_ACT_ENVIRONMENT"]) {
     descriptors.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     let value = key === "IS_REACT_ACT_ENVIRONMENT" ? true : dom.window[key as keyof typeof dom.window];
     if (typeof value === "function" && ["getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame"].includes(key)) value = value.bind(dom.window);
@@ -70,6 +70,29 @@ test("rowActions adds a locked, right-aligned last column of icon-only buttons w
     assert.equal(buttons.length, 1);
     assert.equal(buttons[0].textContent, "");
     await act(async () => { buttons[0].click(); });
+    assert.deepEqual(removed, ["A"]);
+    assert.match(buttons[0].closest("[data-slot='data-table-row-actions']")?.className ?? "", /(^|\s)-my-1\.5(\s|$)/, "the 32px buttons take one 20px text line, so the row keeps a text row's height");
+
+    removed.length = 0;
+    await act(async () => {
+      root.render(createElement(DataTable, {
+        columns: [{ accessorKey: "name", header: "Name" }],
+        data,
+        getRowId: (row: { name: string }) => row.name,
+        rowActions: (row: { name: string }) => createElement(DataTableRowAction, { icon: createElement("i"), label: "Remove", confirm: { title: `Remove ${row.name}?` }, onClick: () => { removed.push(row.name); } }),
+      }));
+    });
+    const remove = dom.window.document.querySelector("tbody button[aria-label='Remove']") as HTMLButtonElement;
+    await act(async () => { remove.click(); });
+    assert.deepEqual(removed, [], "a removal never runs on the first click");
+    const dialog = dom.window.document.querySelector("[role='alertdialog']");
+    assert.ok(dialog?.textContent?.includes("Remove A?"), dom.window.document.body.innerHTML.slice(-2000));
+    const cancel = [...dialog!.querySelectorAll("button")].find(b => b.textContent === "Cancel")!;
+    await act(async () => { cancel.click(); });
+    assert.deepEqual(removed, []);
+    await act(async () => { remove.click(); });
+    const confirm = [...dom.window.document.querySelectorAll("[role='alertdialog'] button")].find(b => b.textContent === "Remove") as HTMLButtonElement;
+    await act(async () => { confirm.click(); });
     assert.deepEqual(removed, ["A"]);
   } finally {
     await act(async () => root.unmount()); dom.window.close();

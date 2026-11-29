@@ -40,7 +40,7 @@ export interface Metric {
 }
 export function MetricStrip({ items }: { items: Metric[] }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 md:gap-6 xl:grid-cols-4">
       {items.map((item) => (
         <Card key={item.label}>
           <CardHeader>
