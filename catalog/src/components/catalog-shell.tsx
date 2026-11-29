@@ -52,6 +52,7 @@ export function CatalogShell({ children }: { children: ReactNode }) {
       name="Majapi UI"
       activeId={activeId}
       onNavigate={(id) => router.push(routes[id as RouteId])}
+      expandChildren
       navigation={[
         {
           items: [
