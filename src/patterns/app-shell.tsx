@@ -71,6 +71,8 @@ export interface AppShellProps {
   /** App name next to the logo; fades out when the sidebar is compact. */
   name: string;
   navigation: NavigationGroup[];
+  /** Shows every item's related views, not only the active tool's. */
+  expandChildren?: boolean;
   activeId: string;
   onNavigate: (id: string) => void;
   /**
@@ -216,9 +218,10 @@ function ShellBreadcrumbs({
 
 function ShellNavigation({
   navigation,
+  expandChildren,
   activeId,
   onNavigate,
-}: Pick<AppShellProps, "navigation" | "activeId" | "onNavigate">) {
+}: Pick<AppShellProps, "navigation" | "expandChildren" | "activeId" | "onNavigate">) {
   const { isMobile, setOpenMobile } = useSidebar();
   const navigate = (id: string, event: MouseEvent<HTMLElement>) => {
     if (!plainClick(event)) return;
@@ -253,7 +256,7 @@ function ShellNavigation({
                   <SidebarMenuBadge>{item.count}</SidebarMenuBadge>
                 ) : null}
               </div>
-              {active && item.children?.length ? (
+              {(expandChildren || active) && item.children?.length ? (
                 <SidebarMenuSub aria-label={item.label}>
                   {item.children.map((child) => (
                     <SidebarMenuSubItem key={child.id}>
@@ -283,6 +286,7 @@ export function AppShell({
   logo,
   name,
   navigation,
+  expandChildren,
   activeId,
   onNavigate,
   breadcrumbs,
@@ -320,6 +324,7 @@ export function AppShell({
           <SidebarContent>
             <ShellNavigation
               navigation={navigation}
+              expandChildren={expandChildren}
               activeId={activeId}
               onNavigate={onNavigate}
             />
