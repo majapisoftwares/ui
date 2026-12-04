@@ -42,3 +42,5 @@ npm start
 ```
 
 `next` e `eslint-config-next` estão fixados em 16.4.3; a UI usa um commit público imutável com integridade no lockfile. ESLint 9 corresponde aos peers dos plugins do config oficial desta versão; não force ESLint 10 sem atualizar esses peers. Consulte `node_modules/next/dist/docs/` para as convenções da versão instalada.
+
+Para fluxos em colunas, use `@majapisoftwares/ui/patterns/kanban`; consulte `docs/STANDARDS.md` na biblioteca.

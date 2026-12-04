@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Kanban } from "@majapisoftwares/ui/patterns/kanban";
 import { DataTable } from "@majapisoftwares/ui/patterns/data-table";
 import { MetricStrip } from "@majapisoftwares/ui/patterns/page-header";
 import { Button } from "@majapisoftwares/ui/components/button";
@@ -40,6 +41,10 @@ type GroupedRow = Row & { children?: Row[] };
 
 const messages = defineMessages({
   en: {
+    board: "Board",
+    todo: "To do",
+    done: "Done",
+    move: (label: string) => `Move ${label}`,
     state: "State",
     ready: "Ready",
     grouped: "Grouped",
@@ -57,6 +62,10 @@ const messages = defineMessages({
     create: "Create environment",
   },
   "pt-BR": {
+    board: "Quadro",
+    todo: "A fazer",
+    done: "Concluído",
+    move: (label: string) => `Mover ${label}`,
     state: "Estado",
     ready: "Pronto",
     grouped: "Agrupado",
@@ -79,6 +88,10 @@ export function PatternsView() {
   const t = useMessages(messages);
   const s = useMessages(shared);
   const columns = useColumns();
+  const [board, setBoard] = useState<Record<string, string>>({
+    "1": "todo",
+    "2": "done",
+  });
   const [state, setState] = useState<State>("ready");
   const rows =
     state === "empty" || state === "error"
@@ -103,6 +116,36 @@ export function PatternsView() {
   const grouped = state === "grouped";
   return (
     <div className="flex flex-col gap-6">
+      <Kanban
+        columns={[
+          {
+            id: "todo",
+            label: t.todo,
+            items: Object.keys(board)
+              .filter((id) => board[id] === "todo")
+              .map((id) => ({
+                id,
+                label: `${t.board} ${id}`,
+                content: `${t.board} ${id}`,
+              })),
+          },
+          {
+            id: "done",
+            label: t.done,
+            items: Object.keys(board)
+              .filter((id) => board[id] === "done")
+              .map((id) => ({
+                id,
+                label: `${t.board} ${id}`,
+                content: `${t.board} ${id}`,
+              })),
+          },
+        ]}
+        moveLabel={t.move}
+        onMove={(id, column) =>
+          setBoard((current) => ({ ...current, [id]: column }))
+        }
+      />
       <ToggleGroup
         aria-label={t.state}
         value={[state]}
