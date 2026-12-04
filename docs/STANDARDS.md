@@ -120,3 +120,7 @@ Um app novo, criado do starter, já herda a experiência do Workbench. As regras
 - **Tabelas e ações:** ação primária no `toolbarEnd` do `DataTable`, nunca no cabeçalho; ações de linha com `DataTableRowAction` na última coluna, sem aumentar a altura da linha; remover sempre com `confirm`.
 - **Navegação:** `patterns/scroll-memory` (`ScrollMemory pathname`) restaura a rolagem da página no voltar/avançar.
 - **Tela:** só breadcrumb para navegar, sem texto explicativo nem nomes repetidos, listas com `useLiveRefresh`, en/pt-BR, Next.js mais recente, tema Claro/Escuro/Sistema em `Preferences`, área segura do iPhone no `AppShell`, `Sheet`, toast e composer.
+
+## Kanban
+
+`patterns/kanban` organiza cartões por coluna. `columns` recebe identificadores estáveis, rótulos e conteúdo; `onMove` persiste a troca de coluna. O controle de movimento tem nome acessível fornecido por `moveLabel` e aceita mouse, toque e teclado. A aplicação mantém os dados e deve comunicar erros de persistência.
