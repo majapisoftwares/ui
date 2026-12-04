@@ -216,4 +216,12 @@ html[data-keyboard] {
   html {
     @apply bg-background font-sans;
   }
+  /* ui-sdk popups stay in place and promote to the top layer via [popover],
+     so they would otherwise inherit alignment, wrapping or weight from
+     ancestors such as right-aligned nowrap table cells. */
+  [popover] {
+    text-align: left;
+    white-space: normal;
+    font-weight: normal;
+  }
 }

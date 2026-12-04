@@ -30,3 +30,25 @@ test("Field keeps child widths away from popups", () => {
   const source = readFileSync(join(dir, "field.tsx"), "utf8");
   assert.match(source, /\[&>:not\(\[popover\]\)\]:w-full/);
 });
+
+test("top-layer popups reset inherited text alignment and wrapping from ancestors", () => {
+  const css = readFileSync("src/styles.css", "utf8");
+  assert.match(
+    css,
+    /\[popover\]\s*\{[^}]*text-align:\s*left;[^}]*white-space:\s*normal;/s,
+  );
+  for (const file of [
+    "dialog.tsx",
+    "alert-dialog.tsx",
+    "sheet.tsx",
+    "popover.tsx",
+  ]) {
+    const source = readFileSync(join(dir, file), "utf8");
+    assert.match(source, /\btext-left\b/, `${file} must reset text-align`);
+    assert.match(
+      source,
+      /\bwhitespace-normal\b/,
+      `${file} must reset white-space`,
+    );
+  }
+});

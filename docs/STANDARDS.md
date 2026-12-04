@@ -63,6 +63,7 @@ AGENTS.md nos apps exige contribuição upstream antes de uso. O verificador est
 - Tabelas nunca alargam a página: `SidebarInset` tem `min-w-0` (sem ele, um conteúdo largo mantinha o inset na largura inteira e a página rolava para o lado pela largura da sidebar) e o contêiner de `Table` usa `contain-inline-size`, então a largura das linhas não entra no tamanho de nenhum ancestral (flex ou grid): a tabela rola dentro do próprio contêiner. O contêiner ocupa a largura que o pai dá; dentro de um pai que encolhe ao conteúdo (`w-fit`, inline, trilha `auto` de grid), dê largura ao pai. Não remova nenhum dos dois.
 - use-mobile usa useSyncExternalStore (compatível com SSR e com a regra de hooks).
 - Field usa imports relativos. Button assume type=button para evitar submissões acidentais; formulários declaram type=submit. Badge inclui variantes success e warning reutilizadas por StatusBadge.
+- Popups do ui-sdk (`[popover]` em `styles.css` e os conteúdos de `Dialog`, `AlertDialog`, `Sheet` e `Popover`) redefinem `text-align: left`, `white-space: normal` e `font-weight: normal`: como o ui-sdk promove o elemento para o top layer sem portá-lo para `document.body`, sem esse reset um diálogo aberto de dentro de uma célula de ações (`text-right whitespace-nowrap`) herdava o alinhamento à direita e a quebra bloqueada.
 - Tokens de identidade, estados semânticos e padrões compostos são mantidos aqui.
 - Mudanças posteriores no upstream devem ser avaliadas com o diff do CLI, preservando estas decisões e o contrato público.
 
