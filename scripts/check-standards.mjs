@@ -206,6 +206,56 @@ export function shellActionViolations(text) {
   return [...new Set(found)];
 }
 
+// The account menu ends with the sign out: identity, then the items (theme,
+// language, app entries), a separator, sign out last (docs/STANDARDS.md,
+// "Comportamentos de UX"). The shared UserMenu does this when the sign out goes
+// through `onSignOut`; an entry passed as `items` lands above theme and
+// language, and a hand-built menu can put it in the middle. Both read as a
+// menu that signs the person out, so both are flagged.
+const signOutSign =
+  /\bLogOut(?:Icon)?\b|\bsignOut\b|["'`](?:Sair|Sign out|Log out|Terminar sessão|Encerrar sessão|Sair da conta|Desconectar)["'`]/;
+export function userMenuViolations(text) {
+  const found = [];
+  for (const match of text.matchAll(/<UserMenu\b/g)) {
+    const tag = openingTag(text, match.index);
+    const at = tag.search(/\sitems=\{/);
+    if (at === -1) continue;
+    let depth = 0,
+      end = tag.indexOf("{", at);
+    for (; end < tag.length; end++) {
+      if (tag[end] === "{") depth++;
+      else if (tag[end] === "}" && --depth === 0) break;
+    }
+    if (signOutSign.test(tag.slice(at, end)))
+      found.push(
+        "sign out is the user menu's last item: pass it to UserMenu onSignOut (it renders last, below a separator), never through items",
+      );
+  }
+  for (const match of text.matchAll(/<DropdownMenuContent\b/g)) {
+    const end = text.indexOf("</DropdownMenuContent>", match.index);
+    const menu = text.slice(match.index, end === -1 ? undefined : end);
+    for (const item of menu.matchAll(/<DropdownMenuItem\b/g)) {
+      const tag = openingTag(menu, item.index);
+      const selfClosing = tag.endsWith("/>");
+      const close = selfClosing
+        ? item.index + tag.length
+        : menu.indexOf("</DropdownMenuItem>", item.index);
+      const body = menu.slice(item.index, close === -1 ? undefined : close);
+      const after = close === -1 ? "" : menu.slice(close);
+      if (
+        signOutSign.test(body) &&
+        /<(?:DropdownMenuItem|DropdownMenuCheckboxItem|DropdownMenuRadioGroup|DropdownMenuSub)\b/.test(
+          after,
+        )
+      )
+        found.push(
+          "sign out is the user menu's last item, below a separator (theme, language and app entries come before it)",
+        );
+    }
+  }
+  return [...new Set(found)];
+}
+
 async function visit(path) {
   for (const entry of await readdir(path, { withFileTypes: true })) {
     if (["node_modules", "dist", ".git"].includes(entry.name)) continue;
@@ -258,6 +308,9 @@ async function visit(path) {
         violations.push(`${name}: ${rule}`);
     if (consumer)
       for (const rule of shellActionViolations(text))
+        violations.push(`${name}: ${rule}`);
+    if (consumer)
+      for (const rule of userMenuViolations(text))
         violations.push(`${name}: ${rule}`);
     if (consumer)
       for (const rule of navigationViolations(text))
