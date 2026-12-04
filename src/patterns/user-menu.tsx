@@ -100,6 +100,10 @@ function Identity({
 /**
  * Sidebar account menu (place it in `AppShell` `footer`). Theme and language
  * come from `Preferences`; account actions are passed as `items`.
+ *
+ * The menu always ends with sign out: identity, items, a separator, sign out
+ * last (docs/STANDARDS.md, "Comportamentos de UX"). Pass the sign out through
+ * `onSignOut`; an entry passed as `items` renders above theme and language.
  */
 export function UserMenu({
   name,
@@ -112,7 +116,8 @@ export function UserMenu({
   name: string;
   email?: string;
   avatarUrl?: string;
-  /** App-specific entries, e.g. profile or settings links. */
+  /** App-specific entries, e.g. profile or settings links. Never sign out:
+   * pass it to `onSignOut`, which renders it last, below a separator. */
   items?: ReactNode;
   onSignOut?: () => void;
   signingOut?: boolean;

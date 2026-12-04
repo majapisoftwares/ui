@@ -21,6 +21,7 @@
       "test:live-refresh",
       "test:toast",
       "test:sidebar",
+      "test:user-menu",
       "test:tooltip",
       "test:popup-width",
       "test:check-table-actions",

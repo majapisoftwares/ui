@@ -42,6 +42,7 @@ const steps = [
   ["test:live-refresh", "npm run test:live-refresh"],
   ["test:toast", "npm run test:toast"],
   ["test:sidebar", "npm run test:sidebar"],
+  ["test:user-menu", "npm run test:user-menu"],
   ["test:tooltip", "npm run test:tooltip"],
   ["test:popup-width", "npm run test:popup-width"],
   ["test:check-table-actions", "npm run test:check-table-actions"],
