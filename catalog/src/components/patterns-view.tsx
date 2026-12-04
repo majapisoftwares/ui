@@ -44,6 +44,8 @@ const messages = defineMessages({
     board: "Board",
     todo: "To do",
     done: "Done",
+    archived: "Archived",
+    nothingHere: "Nothing here",
     move: (label: string) => `Move ${label}`,
     state: "State",
     ready: "Ready",
@@ -65,6 +67,8 @@ const messages = defineMessages({
     board: "Quadro",
     todo: "A fazer",
     done: "Concluído",
+    archived: "Arquivado",
+    nothingHere: "Nada aqui",
     move: (label: string) => `Mover ${label}`,
     state: "Estado",
     ready: "Pronto",
@@ -91,6 +95,7 @@ export function PatternsView() {
   const [board, setBoard] = useState<Record<string, string>>({
     "1": "todo",
     "2": "done",
+    "3": "archived",
   });
   const [state, setState] = useState<State>("ready");
   const rows =
@@ -141,6 +146,20 @@ export function PatternsView() {
               })),
           },
         ]}
+        trailing={[
+          {
+            id: "archived",
+            label: t.archived,
+            items: Object.keys(board)
+              .filter((id) => board[id] === "archived")
+              .map((id) => ({
+                id,
+                label: `${t.board} ${id}`,
+                content: `${t.board} ${id}`,
+              })),
+          },
+        ]}
+        empty={t.nothingHere}
         moveLabel={t.move}
         onMove={(id, column) =>
           setBoard((current) => ({ ...current, [id]: column }))

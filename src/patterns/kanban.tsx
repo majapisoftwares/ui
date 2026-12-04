@@ -23,22 +23,29 @@ type Column = { id: string; label: string; items: Item[] };
 
 export function Kanban({
   columns,
+  trailing = [],
+  empty,
   onMove,
   moveLabel,
 }: {
   columns: Column[];
+  /** Columns shown below the board at full width, such as closed stages. */
+  trailing?: Column[];
+  /** Shown in a column without items. */
+  empty?: ReactNode;
   onMove: (itemId: string, columnId: string) => void;
   moveLabel: (label: string) => string;
 }) {
+  const all = [...columns, ...trailing];
   const [active, setActive] = useState<string | null>(null);
   const id = useId();
   const pt = useLocale() === "pt-BR";
   const itemLabel = (id: string | number) =>
-    columns
+    all
       .flatMap((column) => column.items)
       .find((item) => item.id === String(id))?.label ?? String(id);
   const columnLabel = (id: string | number) =>
-    columns.find((column) => column.id === String(id))?.label ?? String(id);
+    all.find((column) => column.id === String(id))?.label ?? String(id);
   const accessibility = {
     screenReaderInstructions: {
       draggable: pt
@@ -88,13 +95,26 @@ export function Kanban({
       onDragCancel={() => setActive(null)}
       onDragEnd={end}
     >
-      <div className="flex min-w-0 gap-4 overflow-x-auto pb-4">
-        {columns.map((column) => (
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 gap-4 overflow-x-auto pb-4">
+          {columns.map((column) => (
+            <KanbanColumn
+              key={column.id}
+              column={column}
+              active={active}
+              empty={empty}
+              moveLabel={moveLabel}
+            />
+          ))}
+        </div>
+        {trailing.map((column) => (
           <KanbanColumn
             key={column.id}
             column={column}
             active={active}
+            empty={empty}
             moveLabel={moveLabel}
+            wide
           />
         ))}
       </div>
@@ -105,24 +125,37 @@ export function Kanban({
 function KanbanColumn({
   column,
   active,
+  empty,
   moveLabel,
+  wide = false,
 }: {
   column: Column;
   active: string | null;
+  empty: ReactNode;
   moveLabel: (label: string) => string;
+  wide?: boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
   return (
     <section
       ref={setNodeRef}
       aria-label={column.label}
-      className={`w-72 shrink-0 rounded-2xl border bg-muted/40 p-3 ${isOver ? "ring-2 ring-ring" : ""}`}
+      className={`${wide ? "w-full" : "w-72 shrink-0"} rounded-2xl border bg-muted/40 p-3 ${isOver ? "ring-2 ring-ring" : ""}`}
     >
       <div className="mb-3 flex items-center justify-between gap-2 text-sm font-medium">
         <span>{column.label}</span>
         <span className="text-muted-foreground">{column.items.length}</span>
       </div>
-      <div className="flex min-h-20 flex-col gap-2">
+      <div
+        className={
+          wide
+            ? "grid min-h-20 grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] items-start gap-2"
+            : "flex min-h-20 flex-col gap-2"
+        }
+      >
+        {column.items.length === 0 && empty ? (
+          <p className="px-1 text-sm text-muted-foreground">{empty}</p>
+        ) : null}
         {column.items.map((item) => (
           <KanbanItem
             key={item.id}
