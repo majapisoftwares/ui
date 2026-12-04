@@ -123,4 +123,4 @@ Um app novo, criado do starter, já herda a experiência do Workbench. As regras
 
 ## Kanban
 
-`patterns/kanban` organiza cartões por coluna. `columns` recebe identificadores estáveis, rótulos e conteúdo; `onMove` persiste a troca de coluna. O controle de movimento tem nome acessível fornecido por `moveLabel` e aceita mouse, toque e teclado. A aplicação mantém os dados e deve comunicar erros de persistência.
+`patterns/kanban` organiza cartões por coluna. `columns` recebe identificadores estáveis, rótulos e conteúdo; `onMove` persiste a troca de coluna. O controle de movimento tem nome acessível fornecido por `moveLabel` e aceita mouse, toque e teclado. A aplicação mantém os dados e deve comunicar erros de persistência. `trailing` recebe colunas exibidas abaixo do quadro, em largura total e com os cartões em grade (por exemplo, etapas encerradas); elas aceitam os mesmos movimentos. `empty` define o texto das colunas sem cartões.
