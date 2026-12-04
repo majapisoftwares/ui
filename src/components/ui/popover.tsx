@@ -36,7 +36,7 @@ function PopoverContent({
       side={side}
       sideOffset={sideOffset}
       className={cn(
-        "z-50 w-72 origin-(--transform-origin) flex-col gap-4 rounded-3xl bg-popover p-4 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5 outline-hidden transition-[opacity,scale] duration-100 not-data-closed:flex data-ending-style:flex data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 dark:ring-foreground/10",
+        "z-50 w-72 origin-(--transform-origin) flex-col gap-4 rounded-3xl bg-popover p-4 text-left text-sm font-normal whitespace-normal text-popover-foreground shadow-lg ring-1 ring-foreground/5 outline-hidden transition-[opacity,scale] duration-100 not-data-closed:flex data-ending-style:flex data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 dark:ring-foreground/10",
         className,
       )}
       {...props}
