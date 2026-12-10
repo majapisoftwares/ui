@@ -210,6 +210,9 @@ declare module "@tanstack/react-table" {
   }
 }
 
+/** Default column id used for the right-pinned row actions column. */
+export const DATA_TABLE_ACTIONS_COLUMN_ID = "actions";
+
 /** Window event that clears a table's search and filters (detail: { storageKey? }). */
 export const DATA_TABLE_RESET_FILTERS_EVENT =
   "majapi-ui:data-table:reset-filters";
@@ -266,6 +269,7 @@ const dataTableMessages = defineMessages({
     previousPage: "Previous page",
     nextPage: "Next page",
     lastPage: "Last page",
+    actions: "Actions",
   },
   "pt-BR": {
     search: "Buscar...",
@@ -310,6 +314,7 @@ const dataTableMessages = defineMessages({
     previousPage: "Página anterior",
     nextPage: "Próxima página",
     lastPage: "Última página",
+    actions: "Ações",
   },
 });
 
@@ -376,6 +381,13 @@ export type DataTableProps<TData extends RowData> = {
   onStateChange?: (state: DataTableStateSnapshot) => void;
   pageCount?: number;
   pageSizeOptions?: number[];
+  /**
+   * Row-level actions rendered in the last column, pinned to the right edge.
+   * Return `DataTableRowAction` icon buttons (with Tooltip + aria-label, no text label).
+   */
+  rowActions?: (row: TData) => React.ReactNode;
+  /** Width in px of the built-in row actions column; defaults to 72. */
+  rowActionsSize?: number;
   rowCount?: number;
   rowSelectionActions?: (table: TanstackTable<TData>) => React.ReactNode;
   searchPlaceholder?: string;
@@ -651,7 +663,10 @@ function getColumnLabel<TData extends RowData>(column: Column<TData, unknown>) {
 }
 
 function getColumnAlign<TData extends RowData>(column: Column<TData, unknown>) {
-  return getColumnMeta(column)?.align ?? "left";
+  return (
+    getColumnMeta(column)?.align ??
+    (column.id === DATA_TABLE_ACTIONS_COLUMN_ID ? "right" : "left")
+  );
 }
 
 function getColumnAlignClass<TData extends RowData>(
@@ -998,6 +1013,98 @@ function resolvePageSize(
   return pageSizeOptions[0] ?? fallbackPageSize;
 }
 
+/** Row actions aligned to the right edge of a table row (or table-like list row). */
+export function DataTableRowActions({
+  className,
+  onClick,
+  onKeyDown,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <TooltipProvider>
+      <div
+        data-slot="table-row-actions"
+        className={cn(
+          "inline-flex items-center justify-end gap-1",
+          className,
+        )}
+        onClick={(event) => {
+          event.stopPropagation();
+          onClick?.(event);
+        }}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          onKeyDown?.(event);
+        }}
+        {...props}
+      />
+    </TooltipProvider>
+  );
+}
+
+export interface DataTableRowActionProps extends Omit<
+  React.ComponentProps<typeof Button>,
+  "children" | "size" | "title"
+> {
+  /** Accessible name and tooltip text (never rendered as a visible label). */
+  label: string;
+  /** Icon rendered inside the action button. */
+  icon: React.ReactNode;
+  /** Tooltip side; defaults to "top". */
+  side?: React.ComponentProps<typeof TooltipContent>["side"];
+  /** Icon button size; defaults to "icon-sm". */
+  size?: "icon" | "icon-xs" | "icon-sm" | "icon-lg";
+}
+
+/**
+ * Standard table row action: icon-only button with an accessible name
+ * (`aria-label`) and the library Tooltip. Stops click/key propagation so
+ * clickable rows do not also activate.
+ */
+export function DataTableRowAction({
+  label,
+  icon,
+  side = "top",
+  variant = "ghost",
+  size = "icon-sm",
+  className,
+  onClick,
+  onKeyDown,
+  ...props
+}: DataTableRowActionProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant={variant}
+            size={size}
+            aria-label={label}
+            className={cn(
+              size === "icon-sm" && "size-11 md:size-8",
+              variant === "ghost" &&
+                "text-muted-foreground hover:text-foreground",
+              className,
+            )}
+            onClick={(event) => {
+              event.stopPropagation();
+              onClick?.(event);
+            }}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              onKeyDown?.(event);
+            }}
+            {...props}
+          />
+        }
+      >
+        {icon}
+      </TooltipTrigger>
+      <TooltipContent side={side}>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
   const {
     activeRowId,
@@ -1036,6 +1143,8 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
     onStateChange,
     pageCount,
     pageSizeOptions = defaultPageSizeOptions,
+    rowActions,
+    rowActionsSize = 72,
     rowCount,
     rowSelectionActions,
     searchPlaceholder,
@@ -1053,14 +1162,60 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
   const formatResultCount = formatResultCountProp ?? t.resultCount;
   const formatRowCount = formatRowCountProp ?? t.rowCount;
 
+  const effectiveColumns = React.useMemo<ColumnDef<TData, unknown>[]>(() => {
+    if (!rowActions) {
+      return columns;
+    }
+
+    const actionsColumn: ColumnDef<TData, unknown> = {
+      id: DATA_TABLE_ACTIONS_COLUMN_ID,
+      header: () => <span className="sr-only">{t.actions}</span>,
+      enableSorting: false,
+      enableHiding: false,
+      enableResizing: false,
+      size: rowActionsSize,
+      minSize: 56,
+      cell: ({ row }) => {
+        const content = rowActions(row.original);
+        return content ? (
+          <DataTableRowActions>{content}</DataTableRowActions>
+        ) : null;
+      },
+      meta: {
+        align: "right",
+        label: t.actions,
+        cellClassName: "align-middle whitespace-nowrap",
+      },
+    };
+
+    return [
+      ...columns.filter(
+        (column) => getColumnId(column) !== DATA_TABLE_ACTIONS_COLUMN_ID,
+      ),
+      actionsColumn,
+    ];
+  }, [columns, rowActions, rowActionsSize, t.actions]);
+
   const defaultColumnOrder = React.useMemo(
-    () => columns.map(getColumnId).filter(isString),
-    [columns],
+    () => effectiveColumns.map(getColumnId).filter(isString),
+    [effectiveColumns],
   );
+  // Any "actions" column (built-in via `rowActions` or manual) stays pinned to the right end.
+  const effectiveLockedEndColumnIds = React.useMemo(() => {
+    if (
+      defaultColumnOrder.includes(DATA_TABLE_ACTIONS_COLUMN_ID) &&
+      !lockedEndColumnIds.includes(DATA_TABLE_ACTIONS_COLUMN_ID) &&
+      !lockedStartColumnIds.includes(DATA_TABLE_ACTIONS_COLUMN_ID)
+    ) {
+      return [...lockedEndColumnIds, DATA_TABLE_ACTIONS_COLUMN_ID];
+    }
+
+    return lockedEndColumnIds;
+  }, [defaultColumnOrder, lockedEndColumnIds, lockedStartColumnIds]);
   const defaultColumnOrderKey = defaultColumnOrder.join("|");
   const pageSizeOptionsKey = pageSizeOptions.join("|");
   const lockedStartColumnKey = lockedStartColumnIds.join("|");
-  const lockedEndColumnKey = lockedEndColumnIds.join("|");
+  const lockedEndColumnKey = effectiveLockedEndColumnIds.join("|");
   const stablePageSizeOptions = useStableValueByKey(
     pageSizeOptions,
     pageSizeOptionsKey,
@@ -1090,7 +1245,7 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
     lockedStartColumnKey,
   );
   const stableLockedEndColumnIds = useStableValueByKey(
-    lockedEndColumnIds,
+    effectiveLockedEndColumnIds,
     lockedEndColumnKey,
   );
   const [preferencesReady, setPreferencesReady] =
@@ -1293,7 +1448,7 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
     autoResetPageIndex: false,
     columnResizeMode: "onChange",
     defaultColumn: { minSize: 48 },
-    columns,
+    columns: effectiveColumns,
     data,
     enableColumnResizing: true,
     enableMultiSort: true,
@@ -1497,8 +1652,8 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
             {toolbarEndContent}
             <ColumnSettings
               defaultColumnOrder={defaultColumnOrder}
-              lockedEndColumnIds={lockedEndColumnIds}
-              lockedStartColumnIds={lockedStartColumnIds}
+              lockedEndColumnIds={stableLockedEndColumnIds}
+              lockedStartColumnIds={stableLockedStartColumnIds}
               onResetColumns={resetColumns}
               table={table}
             />
@@ -1578,8 +1733,8 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
                       <DataTableHead
                         key={header.id}
                         header={header}
-                        lockedEndColumnIds={lockedEndColumnIds}
-                        lockedStartColumnIds={lockedStartColumnIds}
+                        lockedEndColumnIds={stableLockedEndColumnIds}
+                        lockedStartColumnIds={stableLockedStartColumnIds}
                       />
                     ))}
                   </SortableContext>
@@ -1816,7 +1971,13 @@ function DataTableHead<TData extends RowData>({
             align === "right" && "justify-end",
           )}
         >
-          <div className="flex min-w-0 flex-1 items-center">
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 items-center",
+              !canOpenColumnMenu && align === "center" && "justify-center",
+              !canOpenColumnMenu && align === "right" && "justify-end",
+            )}
+          >
             {canOpenColumnMenu ? (
               <ColumnHeaderMenu
                 header={header}

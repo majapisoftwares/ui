@@ -1,6 +1,7 @@
 # Padrão obrigatório do app Workbench
 
 - DataTable gerencia resets de paginação após o commit; não reproduza resets agendados durante render em consumidores Suspense/StrictMode. Preserve paginação, busca e ordenação compartilhadas.
+- Ações de linha em tabelas sempre ficam na última coluna, à direita, como botões só de ícone com `Tooltip` da biblioteca e `aria-label` (use `rowActions` + `DataTableRowAction` / `DataTableRowActions`, sem label de texto nem `title` nativo).
 
 - O app é bilíngue (en e pt-BR). Todo texto de UI fica em `src/messages.ts` via `defineMessages`; nada de texto fixo em componentes. Mantenha o texto mínimo.
 - Teste localmente com portless: `npm run dev` publica o app em https://<nome-do-diretório>.localhost. Não use portas fixas.
