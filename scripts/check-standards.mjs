@@ -61,6 +61,202 @@ export function nativeScroll(text) {
   return nativeScrollClass.test(text) || nativeScrollStyle.test(text);
 }
 
+// Extract a JSX element from its opening `<Tag` through `/>` or `</Tag>`,
+// balancing `{...}` expressions and quotes inside the opening tag.
+function jsxElementBlock(text, start, tag) {
+  let i = start + tag.length + 1;
+  let brace = 0;
+  let quote = null;
+  while (i < text.length) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === "\\" && quote !== "`") {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+    } else if (ch === "{") {
+      brace++;
+    } else if (ch === "}") {
+      brace = Math.max(0, brace - 1);
+    } else if (brace === 0 && ch === ">") {
+      if (text[i - 1] === "/") return text.slice(start, i + 1);
+      const close = text.indexOf(`</${tag}>`, i + 1);
+      return text.slice(
+        start,
+        close === -1 ? Math.min(text.length, i + 800) : close + tag.length + 3,
+      );
+    }
+    i++;
+  }
+  return text.slice(start, Math.min(text.length, start + 800));
+}
+
+// Extract the body of a `cell: (...) => ...` column property in TSX.
+function columnCellBody(text, arrowIndex) {
+  let i = arrowIndex;
+  while (i < text.length && /\s/.test(text[i])) i++;
+  let brace = 0;
+  let paren = 0;
+  let quote = null;
+  const blockBody = text[i] === "{";
+  const start = i;
+  while (i < text.length) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === "\\" && quote !== "`") {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+    } else if (ch === "{") {
+      brace++;
+    } else if (ch === "}") {
+      if (blockBody) {
+        brace--;
+        if (brace === 0) return { body: text.slice(start, i + 1), end: i + 1 };
+      } else if (brace === 0 && paren === 0) {
+        return { body: text.slice(start, i), end: i };
+      } else {
+        brace = Math.max(0, brace - 1);
+      }
+    } else if (ch === "(") {
+      paren++;
+    } else if (ch === ")") {
+      paren = Math.max(0, paren - 1);
+    } else if (!blockBody && brace === 0 && paren === 0 && ch === ",") {
+      return { body: text.slice(start, i), end: i };
+    }
+    i++;
+  }
+  return { body: text.slice(start), end: text.length };
+}
+
+function checkCellButtons(body, found) {
+  const buttons = [...body.matchAll(/<Button\b/g)].map((m) =>
+    jsxElementBlock(body, m.index, "Button"),
+  );
+  if (!buttons.length) return false;
+  const hasTooltip = /<Tooltip\b/.test(body);
+  for (const block of buttons) {
+    if (/\btitle=/.test(block))
+      found.add(
+        "table row actions use Tooltip (DataTableRowAction), not native title",
+      );
+    if (!/\bsize=["']icon(?:-[a-z]+)?["']/.test(block))
+      found.add(
+        "table row actions must be icon-only buttons with Tooltip and aria-label (use DataTableRowAction)",
+      );
+    else if (!hasTooltip)
+      found.add(
+        "table row action icon buttons must use Tooltip (use DataTableRowAction)",
+      );
+  }
+  return true;
+}
+
+// Check if another ColumnDef object follows `pos` inside the same columns array.
+function hasFollowingColumn(text, pos) {
+  let brace = 0;
+  let bracket = 0;
+  let quote = null;
+  for (let i = pos; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === "\\" && quote !== "`") {
+        i++;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "{") brace++;
+    else if (ch === "}") {
+      if (brace === 0) {
+        // Exited the current column object; look ahead until the enclosing `]`.
+        let depth = 0;
+        let q = null;
+        for (let j = i + 1; j < text.length; j++) {
+          const c = text[j];
+          if (q) {
+            if (c === "\\" && q !== "`") {
+              j++;
+              continue;
+            }
+            if (c === q) q = null;
+            continue;
+          }
+          if (c === '"' || c === "'" || c === "`") {
+            q = c;
+            continue;
+          }
+          if (c === "[" || c === "{") depth++;
+          else if (c === "]") {
+            if (depth === 0) return false;
+            depth--;
+          } else if (c === "}") {
+            depth = Math.max(0, depth - 1);
+          } else if (depth === 1 && c === ":") {
+            const before = text.slice(Math.max(i + 1, j - 20), j);
+            if (/\b(?:id|accessorKey|accessorFn)\s*$/.test(before)) return true;
+          }
+        }
+        return false;
+      }
+      brace--;
+    } else if (ch === "[") bracket++;
+    else if (ch === "]") {
+      if (bracket === 0) return false;
+      bracket--;
+    }
+  }
+  return false;
+}
+
+/** What a consumer file breaks of the table row-actions rule (docs/STANDARDS.md). */
+export function tableActionViolations(text) {
+  const found = new Set();
+
+  for (const match of text.matchAll(/<TableCell\b/g)) {
+    const block = jsxElementBlock(text, match.index, "TableCell");
+    checkCellButtons(block, found);
+  }
+
+  if (/\b(?:DataTable|ColumnDef)\b/.test(text)) {
+    for (const match of text.matchAll(/\bcell\s*:\s*\([^)]*\)\s*=>/g)) {
+      const { body, end } = columnCellBody(
+        text,
+        match.index + match[0].length,
+      );
+      const hasAction =
+        checkCellButtons(body, found) || /\bDataTableRowAction\b/.test(body);
+      if (hasAction && hasFollowingColumn(text, end)) {
+        found.add(
+          "table actions column must be the last column, on the right (pass rowActions to DataTable)",
+        );
+      }
+    }
+
+    for (const match of text.matchAll(/\bid\s*:\s*["']actions["']/g)) {
+      if (hasFollowingColumn(text, match.index + match[0].length)) {
+        found.add(
+          "table actions column must be the last column, on the right (pass rowActions to DataTable)",
+        );
+      }
+    }
+  }
+
+  return [...found];
+}
+
 // A Button that reloads what's on screen: a refresh label, or an icon-only
 // button with a rotate icon. A retry after a failure, and actions with their
 // own label (Sync now, Reconnect), aren't refresh buttons.
@@ -125,9 +321,12 @@ async function visit(path) {
       violations.push(
         `${name}: scrolling areas use ScrollArea (@majapisoftwares/ui/components/scroll-area), which has the edge fade`,
       );
-    if (consumer)
+    if (consumer) {
       for (const rule of navigationViolations(text))
         violations.push(`${name}: ${rule}`);
+      for (const rule of tableActionViolations(text))
+        violations.push(`${name}: ${rule}`);
+    }
     if (!consumer && /from ["']@\//.test(text))
       violations.push(`${name}: library internals must use portable imports`);
   }

@@ -1,8 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { EyeIcon, PauseIcon, PlayIcon } from "lucide-react";
 import { MetricStrip } from "@majapisoftwares/ui/patterns/page-header";
-import { DataTable } from "@majapisoftwares/ui/patterns/data-table";
+import {
+  DataTable,
+  DataTableRowAction,
+} from "@majapisoftwares/ui/patterns/data-table";
+import { toast } from "@majapisoftwares/ui/components/toast";
 import {
   DetailList,
   DetailsSheet,
@@ -59,6 +64,25 @@ export function DashboardView() {
         getRowId={(r) => r.id}
         getRowLabel={(r) => r.name}
         onRowClick={setSelected}
+        rowActionsSize={96}
+        rowActions={(row) => (
+          <>
+            <DataTableRowAction
+              icon={row.running ? <PauseIcon /> : <PlayIcon />}
+              label={row.running ? t.stop : t.start}
+              onClick={() =>
+                toast.add({
+                  description: `${row.running ? t.stop : t.start}: ${row.name}`,
+                })
+              }
+            />
+            <DataTableRowAction
+              icon={<EyeIcon />}
+              label={t.inspect}
+              onClick={() => setSelected(row)}
+            />
+          </>
+        )}
         storageKey="catalog:dashboard-v2"
         toolbarEnd={() => (
           <Select

@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { DataTable } from "@majapisoftwares/ui/patterns/data-table";
+import {
+  DataTable,
+  DataTableRowAction,
+} from "@majapisoftwares/ui/patterns/data-table";
 import { MetricStrip } from "@majapisoftwares/ui/patterns/page-header";
 import { Button } from "@majapisoftwares/ui/components/button";
+import { toast } from "@majapisoftwares/ui/components/toast";
 import {
   Empty,
   EmptyContent,
@@ -17,7 +21,7 @@ import {
   ToggleGroupItem,
 } from "@majapisoftwares/ui/components/toggle-group";
 import { defineMessages, useMessages } from "@majapisoftwares/ui/lib/i18n";
-import { PlusIcon, ServerIcon } from "lucide-react";
+import { PauseIcon, PlayIcon, PlusIcon, ServerIcon } from "lucide-react";
 import { messages as shared } from "@/messages";
 import { useColumns } from "@/components/columns";
 
@@ -121,6 +125,17 @@ export function PatternsView() {
         data={rows}
         columns={columns}
         getRowId={(r) => r.id}
+        rowActions={(row) => (
+          <DataTableRowAction
+            icon={row.running ? <PauseIcon /> : <PlayIcon />}
+            label={row.running ? s.stop : s.start}
+            onClick={() =>
+              toast.add({
+                description: `${row.running ? s.stop : s.start}: ${row.name}`,
+              })
+            }
+          />
+        )}
         loading={state === "loading"}
         initialGlobalFilter={state === "noResults" ? "zzz" : ""}
         error={state === "error" || state === "stale" ? t.errorBody : undefined}
