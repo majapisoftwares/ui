@@ -184,8 +184,17 @@ function openingTag(text, start) {
 // above what it acts on (DataTable `toolbarEnd`), the same on every page. The
 // shell header holds breadcrumbs and icon-only app actions; language and theme
 // belong only in UserMenu (AppShell footer), never repeated in the header.
+// Monitoring screens (Sistema / Analytics / Estado do sistema) do not belong
+// in app navigation: expose them via API/MCP for the agent instead.
 export function shellActionViolations(text) {
   const found = [];
+  if (
+    /<AppShell\b/.test(text) &&
+    /\bhref:\s*["']\/(?:analytics|estado)["']/.test(text)
+  )
+    found.push(
+      "monitoring screens (Sistema, Analytics, Estado do sistema) do not belong in app navigation; expose them via API/MCP for the agent instead",
+    );
   for (const match of text.matchAll(/<AppShell\b/g)) {
     const tag = openingTag(text, match.index);
     const at = tag.search(/\sactions=\{/);

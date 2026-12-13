@@ -157,9 +157,13 @@ test("light (:root) and dark (:root.dark) define every semantic color token with
     const popoverLum = oklchToLuminance(tokens.get("--popover"));
     const sidebarLum = oklchToLuminance(tokens.get("--sidebar"));
     if (themeName === "light") {
-      assert.ok(bgLum > 0.8 && cardLum > 0.8 && popoverLum > 0.8 && sidebarLum > 0.8);
+      assert.ok(
+        bgLum > 0.8 && cardLum > 0.8 && popoverLum > 0.8 && sidebarLum > 0.8,
+      );
     } else {
-      assert.ok(bgLum < 0.1 && cardLum < 0.1 && popoverLum < 0.1 && sidebarLum < 0.1);
+      assert.ok(
+        bgLum < 0.1 && cardLum < 0.1 && popoverLum < 0.1 && sidebarLum < 0.1,
+      );
     }
   }
 });
@@ -185,11 +189,19 @@ test("check:standards blocks app CSS theme overrides, inline style colors, Prefe
     :root { --background: #ffffff; --sidebar-accent: #1e2124; }
     [data-slot="tabs-tab"][data-selected] { background-color: var(--primary); }
   `);
-  assert.ok(css.some((m) => /theme tokens/.test(m)), css.join("\n"));
-  assert.ok(css.some((m) => /data-slot/.test(m)), css.join("\n"));
+  assert.ok(
+    css.some((m) => /theme tokens/.test(m)),
+    css.join("\n"),
+  );
+  assert.ok(
+    css.some((m) => /data-slot/.test(m)),
+    css.join("\n"),
+  );
 
   assert.deepEqual(
-    cssViolations(`@import "@majapisoftwares/ui/styles.css";\n@source "../";\n`),
+    cssViolations(
+      `@import "@majapisoftwares/ui/styles.css";\n@source "../";\n`,
+    ),
     [],
   );
 
@@ -197,19 +209,37 @@ test("check:standards blocks app CSS theme overrides, inline style colors, Prefe
   const styleBlock = inlineStyleColorViolations(
     `<style>{\`section{background-color:#f2f2f2}\`}</style>`,
   );
-  assert.ok(styleBlock.some((m) => /inline <style>/.test(m)), styleBlock.join("\n"));
+  assert.ok(
+    styleBlock.some((m) => /inline <style>/.test(m)),
+    styleBlock.join("\n"),
+  );
 
   // PreferenceControls in AppShell header (duplicates UserMenu).
   const headerPrefs = shellActionViolations(
     `<AppShell breadcrumbs={[{ label: t.home }]} actions={<PreferenceControls />} footer={<UserMenu name="A" />} />`,
   );
-  assert.ok(headerPrefs.some((m) => /UserMenu/.test(m)), headerPrefs.join("\n"));
+  assert.ok(
+    headerPrefs.some((m) => /UserMenu/.test(m)),
+    headerPrefs.join("\n"),
+  );
+
+  // Monitoring routes (Sistema / Analytics / Estado) do not belong in AppShell navigation.
+  const monitoring = shellActionViolations(
+    `const systemRoutes = [{ id: "analytics", href: "/analytics" }, { id: "status", href: "/estado" }];\n<AppShell navigation={[]} />`,
+  );
+  assert.ok(
+    monitoring.some((m) => /monitoring screens/i.test(m)),
+    monitoring.join("\n"),
+  );
 
   // Next.js metadata.title conflicts with AppShell / DocumentTitle.
   const meta = metadataTitleViolations(
     `export const metadata: Metadata = { title: "Beskow", icons: { icon: "/favicon.ico" } };`,
   );
-  assert.ok(meta.some((m) => /metadata/.test(m)), meta.join("\n"));
+  assert.ok(
+    meta.some((m) => /metadata/.test(m)),
+    meta.join("\n"),
+  );
 
   assert.deepEqual(
     metadataTitleViolations(
