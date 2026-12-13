@@ -57,7 +57,10 @@ test("the shell shows the trail, and on phones one back arrow to the nearest lin
   const { AppShell } = await import("../src/patterns/app-shell");
   const root = createRoot(dom.window.document.getElementById("root")!);
   const opened: string[] = [];
-  const render = (breadcrumbs: { label: string | null; href?: string }[]) =>
+  const render = (
+    breadcrumbs: { label: string | null; href?: string }[],
+    documentTitle?: string | false,
+  ) =>
     act(async () => {
       root.render(
         createElement(AppShell, {
@@ -68,6 +71,7 @@ test("the shell shows the trail, and on phones one back arrow to the nearest lin
           onNavigate: () => undefined,
           breadcrumbs,
           onBreadcrumbNavigate: (href: string) => opened.push(href),
+          documentTitle,
           children: null,
         }),
       );
@@ -88,6 +92,7 @@ test("the shell shows the trail, and on phones one back arrow to the nearest lin
     assert.deepEqual(trail.map((link) => link.getAttribute("href")), ["/boards", "/boards/7"]);
     for (const link of trail) assert.match(link.closest("li")!.className, /\bhidden\b.*md:inline-flex/);
     assert.equal(header().querySelector('[aria-current="page"]')?.textContent, "Fix typing");
+    assert.equal(dom.window.document.title, "Fix typing · App");
 
     await act(async () => back.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0 })));
     assert.deepEqual(opened, ["/boards/7"], "client-side navigation");
@@ -96,10 +101,16 @@ test("the shell shows the trail, and on phones one back arrow to the nearest lin
     await render([{ label: "Settings" }, { label: "Harness" }]);
     assert.equal(backLinks().length, 0);
     assert.equal(header().querySelectorAll('[data-slot="breadcrumb-link"]').length, 0);
+    assert.equal(dom.window.document.title, "Harness · App");
 
-    // The name is still loading.
+    // The name is still loading: falls back to the nearest parent label.
     await render([{ label: "Boards", href: "/boards" }, { label: null }]);
     assert.ok(header().querySelector('[aria-current="page"] [data-slot="skeleton"]'));
+    assert.equal(dom.window.document.title, "Boards · App");
+
+    // Custom documentTitle overrides the default.
+    await render([{ label: "Boards", href: "/boards" }, { label: "Launch" }], "Launch · Boards · App");
+    assert.equal(dom.window.document.title, "Launch · Boards · App");
   } finally {
     await act(async () => root.unmount());
     for (const [key, descriptor] of saved) {

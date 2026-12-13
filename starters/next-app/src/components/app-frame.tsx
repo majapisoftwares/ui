@@ -5,10 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboardIcon } from "lucide-react";
 import { AppShell } from "@majapisoftwares/ui/patterns/app-shell";
 import { MajapiLogo } from "@majapisoftwares/ui/patterns/majapi-logo";
-import {
-  PreferenceControls,
-  useDocumentTitle,
-} from "@majapisoftwares/ui/patterns/preferences";
 import { useMessages } from "@majapisoftwares/ui/lib/i18n";
 import { appName } from "@/lib/app";
 import { messages } from "@/messages";
@@ -27,9 +23,6 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const activeId =
     (Object.keys(routes) as RouteId[]).find((id) => routes[id] === pathname) ??
     "dashboard";
-  useDocumentTitle(
-    activeId === "dashboard" ? appName : `${t[activeId]} · ${appName}`,
-  );
 
   return (
     <AppShell
@@ -56,7 +49,6 @@ export function AppFrame({ children }: { children: ReactNode }) {
       // phones the current page, after a back arrow to a linked parent.
       breadcrumbs={[{ label: t[activeId] }]}
       onBreadcrumbNavigate={(href) => router.push(href)}
-      actions={<PreferenceControls />}
       sidebarHeader={<ExampleWorkspaceSwitcher />}
       footer={<ExampleUserMenu />}
     >

@@ -310,6 +310,26 @@ export function Preferences({
 }
 
 /**
+ * Renders `<title>` into `<head>` (React 19 hoisting) and syncs `document.title`
+ * once `Preferences` has resolved the active language, so the tab title never
+ * flashes in the wrong language. Leave `title` out of Next.js `metadata`, or
+ * Next will render a second `<title>` and overwrite client titles.
+ */
+export function DocumentTitle({
+  title,
+}: {
+  title: string | null | undefined;
+}) {
+  const ready = useContext(PreferencesReadyContext);
+  useEffect(() => {
+    if (!ready || !title) return;
+    document.title = title;
+  }, [title, ready]);
+  if (!ready || !title) return null;
+  return <title>{title}</title>;
+}
+
+/**
  * Owns `document.title` so it follows the active language. Leave `title` out
  * of Next.js metadata, or Next will overwrite it after hydration.
  */
@@ -333,7 +353,11 @@ const localeNames: Record<Locale, string> = {
   "pt-BR": "Português",
 };
 
-/** Language menu and theme toggle, e.g. for `AppShell` actions. */
+/**
+ * Language menu and theme toggle for pages without `UserMenu` (e.g.
+ * `AuthLayout`, login or public pages). Inside `AppShell`, language and theme
+ * belong only in `UserMenu`.
+ */
 export function PreferenceControls() {
   const { locale, setLocale, theme, setTheme } = usePreferences();
   const t = useUiMessages();

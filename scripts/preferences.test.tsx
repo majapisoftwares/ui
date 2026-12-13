@@ -5,6 +5,7 @@ import { createElement, act } from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import {
+  DocumentTitle,
   Preferences,
   preferencesScript,
   useDocumentTitle,
@@ -205,6 +206,47 @@ test("system theme follows prefers-color-scheme live and clears the saved choice
     await act(async () => root.unmount());
     dom.window.close();
     for (const k of Object.keys(globals)) Reflect.deleteProperty(globalThis, k);
+  }
+});
+
+test("DocumentTitle renders <title> only after Preferences resolves the locale", async () => {
+  function TitlePage() {
+    const locale = useLocale();
+    const label = locale === "pt-BR" ? "Painel · Persint" : "Dashboard · Persint";
+    return createElement(DocumentTitle, { title: label });
+  }
+  const dom = new JSDOM(`<html lang="en"><head></head><body><div id="root"></div></body></html>`, {
+    url: "https://example.test",
+    pretendToBeVisual: true,
+  });
+  const globals: Record<string, unknown> = {
+    window: dom.window,
+    document: dom.window.document,
+    navigator: dom.window.navigator,
+    HTMLElement: dom.window.HTMLElement,
+    MutationObserver: dom.window.MutationObserver,
+    IS_REACT_ACT_ENVIRONMENT: true,
+    localStorage: dom.window.localStorage,
+  };
+  const saved = new Map(Object.keys(globals).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  for (const [k, v] of Object.entries(globals))
+    Object.defineProperty(globalThis, k, { configurable: true, value: v });
+  dom.window.localStorage.setItem("locale", "pt-BR");
+  const { createRoot } = await import("react-dom/client");
+  const root = createRoot(dom.window.document.getElementById("root")!);
+  try {
+    await act(async () => {
+      root.render(createElement(Preferences, null, createElement(TitlePage)));
+    });
+    assert.equal(dom.window.document.title, "Painel · Persint");
+    assert.equal(dom.window.document.head.querySelector("title")?.textContent, "Painel · Persint");
+  } finally {
+    await act(async () => root.unmount());
+    dom.window.close();
+    for (const [k, desc] of saved) {
+      if (desc) Object.defineProperty(globalThis, k, desc);
+      else Reflect.deleteProperty(globalThis, k);
+    }
   }
 });
 

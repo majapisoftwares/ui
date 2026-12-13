@@ -74,9 +74,20 @@ describe("check:ui: the page's primary action sits in the content, not in the sh
     assert.ok(found.some((entry) => /toolbarEnd/.test(entry)), found.join("\n"));
   });
 
-  it("allows app-wide controls and icon buttons in the header", () => {
+  it("flags PreferenceControls inside AppShell actions", () => {
+    const found = shellActionViolations(`
+      <AppShell
+        breadcrumbs={[{ label: t.notes }]}
+        actions={<PreferenceControls />}
+        footer={<UserMenu name="Lucia" />}
+      >
+    `);
+    assert.ok(found.some((entry) => /UserMenu/.test(entry)), found.join("\n"));
+  });
+
+  it("allows icon buttons in the header", () => {
     assert.deepEqual(shellActionViolations(`
-      <AppShell breadcrumbs={[{ label: t.notes }]} actions={<><PreferenceControls /><Button size="icon-sm" aria-label={t.help}><HelpIcon /></Button></>}>
+      <AppShell breadcrumbs={[{ label: t.notes }]} actions={<Button size="icon-sm" aria-label={t.help}><HelpIcon /></Button>}>
         <DataTable columns={columns} data={rows} toolbarEnd={() => <Button onClick={create}>{t.newNote}</Button>} />
       </AppShell>
     `), []);
