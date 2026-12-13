@@ -2709,7 +2709,10 @@ function DataTablePagination<TData extends RowData>({
   }
 
   return (
-    <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-between">
+    // Wraps by the table's own width, not the screen's: a table in a narrow
+    // pane (list beside an open conversation) moves the controls to the next
+    // line instead of squeezing the row count onto two.
+    <div className="flex flex-wrap items-center justify-between gap-3 px-1">
       <div className="text-muted-foreground text-sm">{paginationSummary}</div>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
