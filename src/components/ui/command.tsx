@@ -50,7 +50,7 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="flex items-center gap-2 border-b px-4"
+      className="flex items-center gap-2 px-4"
     >
       <SearchIcon className="size-4 shrink-0 opacity-50" aria-hidden="true" />
       <CommandInputPrimitive
@@ -73,7 +73,9 @@ function CommandList({
     <CommandListPrimitive
       data-slot="command-list"
       className={cn(
-        "max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto p-1 outline-none",
+        // The divider under the search belongs to the list, so an empty list
+        // (nothing typed yet) leaves just the field, without a blank strip.
+        "max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto p-1 outline-none empty:hidden [[data-slot=command-input-wrapper]+&]:border-t",
         className,
       )}
       {...props}
