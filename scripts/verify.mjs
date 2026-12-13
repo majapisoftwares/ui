@@ -45,6 +45,7 @@ const steps = [
   ["test:user-menu", "npm run test:user-menu"],
   ["test:tooltip", "npm run test:tooltip"],
   ["test:popup-width", "npm run test:popup-width"],
+  ["test:theme", "npm run test:theme"],
   ["test:check-table-actions", "npm run test:check-table-actions"],
   ["test:release-plan", "npm run test:release-plan"],
   ["lint", "npm run lint"],

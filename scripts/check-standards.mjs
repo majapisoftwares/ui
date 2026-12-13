@@ -182,8 +182,8 @@ function openingTag(text, start) {
 
 // The page's primary action (New note, Invite) sits in the content, right
 // above what it acts on (DataTable `toolbarEnd`), the same on every page. The
-// shell header holds breadcrumbs and app-wide controls (PreferenceControls),
-// never a labelled action.
+// shell header holds breadcrumbs and icon-only app actions; language and theme
+// belong only in UserMenu (AppShell footer), never repeated in the header.
 export function shellActionViolations(text) {
   const found = [];
   for (const match of text.matchAll(/<AppShell\b/g)) {
@@ -197,6 +197,10 @@ export function shellActionViolations(text) {
       else if (tag[end] === "}" && --depth === 0) break;
     }
     const value = tag.slice(at, end);
+    if (/<PreferenceControls\b/.test(value))
+      found.push(
+        "language and theme belong only in UserMenu (AppShell footer), never repeated in the AppShell header; keep PreferenceControls for pages without UserMenu",
+      );
     for (const button of value.matchAll(/<Button\b[^>]*>/g))
       if (!/\bsize="icon[^"]*"/.test(button[0]))
         found.push(
@@ -204,6 +208,64 @@ export function shellActionViolations(text) {
         );
   }
   return [...new Set(found)];
+}
+
+// Next.js metadata.title renders a static <title> that overwrites client titles
+// managed by AppShell / DocumentTitle / useDocumentTitle.
+export function metadataTitleViolations(text) {
+  const found = [];
+  for (const match of text.matchAll(
+    /\bexport\s+const\s+metadata(?:\s*:\s*[^=]+)?\s*=\s*\{/g,
+  )) {
+    let depth = 0;
+    let i = match.index + match[0].length - 1;
+    let topLevel = "";
+    for (; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === "{") {
+        depth++;
+        if (depth === 1) continue;
+      } else if (ch === "}") {
+        depth--;
+        if (depth === 0) break;
+      } else if (depth === 1) {
+        topLevel += ch;
+      }
+    }
+    if (/(?:^|[,;\n\s])title\s*:/.test(topLevel))
+      found.push(
+        "leave title out of Next.js metadata: AppShell sets the tab title from breadcrumbs and name (use DocumentTitle on pages outside AppShell), otherwise Next overwrites client titles",
+      );
+  }
+  return [...new Set(found)];
+}
+
+// Apps consume the library's semantic tokens as-is so light and dark themes
+// stay in sync. Overriding :root tokens after @import "@majapisoftwares/ui/styles.css"
+// clobbers dark mode and creates unreadable light/dark mixes.
+const themeTokenPattern =
+  /--(?:background|foreground|card(?:-foreground)?|popover(?:-foreground)?|primary(?:-foreground)?|secondary(?:-foreground)?|muted(?:-foreground)?|accent(?:-foreground)?|destructive|border|input|ring|success(?:-foreground)?|warning(?:-foreground)?|sidebar(?:-(?:foreground|primary(?:-foreground)?|accent(?:-foreground)?|border|ring))?|chart-[1-5]|radius)\s*:/;
+export function cssViolations(text) {
+  const found = [];
+  const cleaned = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  if (themeTokenPattern.test(cleaned))
+    found.push(
+      "do not override @majapisoftwares/ui theme tokens in app CSS; theme tokens live in the shared library so light and dark themes stay consistent",
+    );
+  if (/\[data-slot\s*=/.test(cleaned))
+    found.push(
+      "do not override @majapisoftwares/ui component internals ([data-slot=...]) in app CSS; contribute variants to the library instead",
+    );
+  return [...new Set(found)];
+}
+
+export function inlineStyleColorViolations(text) {
+  const found = [];
+  if (/<style(?:\s|>)/i.test(text))
+    found.push(
+      "do not inject inline <style> blocks in app components; use semantic tokens and library components so light and dark themes stay consistent",
+    );
+  return found;
 }
 
 // The account menu ends with the sign out: identity, then the items (theme,
@@ -264,6 +326,13 @@ async function visit(path) {
       await visit(file);
       continue;
     }
+    if (consumer && entry.name.endsWith(".css")) {
+      const text = await readFile(file, "utf8"),
+        name = relative(root, file).replaceAll("\\", "/");
+      for (const rule of cssViolations(text))
+        violations.push(`${name}: ${rule}`);
+      continue;
+    }
     if (!/\.[jt]sx?$/.test(entry.name)) continue;
     const text = await readFile(file, "utf8"),
       name = relative(root, file).replaceAll("\\", "/");
@@ -314,6 +383,12 @@ async function visit(path) {
         violations.push(`${name}: ${rule}`);
     if (consumer)
       for (const rule of navigationViolations(text))
+        violations.push(`${name}: ${rule}`);
+    if (consumer)
+      for (const rule of metadataTitleViolations(text))
+        violations.push(`${name}: ${rule}`);
+    if (consumer)
+      for (const rule of inlineStyleColorViolations(text))
         violations.push(`${name}: ${rule}`);
     if (!consumer && /from ["']@\//.test(text))
       violations.push(`${name}: library internals must use portable imports`);

@@ -11,7 +11,7 @@
 @source "../node_modules/streamdown/dist";
 @source "../../../streamdown/dist";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark, .dark *));
 
 /* shadcn's data-selected matches only data-selected="true" (Base UI); ui-sdk
    sets the bare attribute, so tabs and other selected states never matched. */
@@ -134,7 +134,7 @@ html[data-keyboard] {
   --content-pb: 0.5rem;
 }
 
-.dark {
+:root.dark {
   --status-bar: none;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -178,7 +178,7 @@ html[data-keyboard] {
   :root {
     color-scheme: light;
   }
-  .dark {
+  :root.dark {
     color-scheme: dark;
   }
   /* Thin scrollbars that stay hidden until the pointer is over the scrolling

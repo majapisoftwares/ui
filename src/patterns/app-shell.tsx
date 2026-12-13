@@ -37,6 +37,7 @@ import {
   BreadcrumbSeparator,
 } from "../components/ui/breadcrumb";
 import { useUiMessages } from "../lib/i18n";
+import { DocumentTitle } from "./preferences";
 
 export interface NavigationItem {
   id: string;
@@ -89,8 +90,13 @@ export interface AppShellProps {
    * every app. Rendered only when `breadcrumbs` is not set.
    */
   header?: ReactNode;
-  /** Rendered at the end of the header, e.g. locale or theme switchers. */
+  /** Rendered at the end of the header for icon-only app actions. Language and theme belong in `UserMenu`, never here. */
   actions?: ReactNode;
+  /**
+   * Browser tab title. Defaults to `"<current breadcrumb> · <name>"` when
+   * `breadcrumbs` are passed; pass a string to customize or `false` to disable.
+   */
+  documentTitle?: string | false;
   /** Below the logo in the sidebar header, e.g. `WorkspaceSwitcher`. */
   sidebarHeader?: ReactNode;
   /** Sidebar footer, e.g. `UserMenu`. */
@@ -282,6 +288,21 @@ function ShellNavigation({
   ));
 }
 
+function resolveDocumentTitle(
+  name: string,
+  breadcrumbs?: ShellBreadcrumb[],
+  documentTitle?: string | false,
+): string | null {
+  if (documentTitle === false) return null;
+  if (typeof documentTitle === "string") return documentTitle;
+  if (!breadcrumbs?.length) return null;
+  const current = [...breadcrumbs]
+    .reverse()
+    .find((item) => Boolean(item.label))?.label;
+  if (!current) return name;
+  return current === name ? name : `${current} · ${name}`;
+}
+
 export function AppShell({
   logo,
   name,
@@ -293,6 +314,7 @@ export function AppShell({
   onBreadcrumbNavigate,
   header,
   actions,
+  documentTitle,
   footer,
   sidebarHeader,
   defaultMode,
@@ -300,8 +322,10 @@ export function AppShell({
   fillHeight = false,
   children,
 }: AppShellProps) {
+  const tabTitle = resolveDocumentTitle(name, breadcrumbs, documentTitle);
   return (
     <TooltipProvider delay={600}>
+      {tabTitle ? <DocumentTitle title={tabTitle} /> : null}
       <SidebarProvider defaultMode={defaultMode} defaultWidth={defaultWidth}>
         <Sidebar>
           {/* Top row: fixed h-14 to match the page header with identical vertical alignment in all apps */}

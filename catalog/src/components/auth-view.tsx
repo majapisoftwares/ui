@@ -7,7 +7,7 @@ import { SignupForm } from "@majapisoftwares/ui/templates/signup-form";
 import { MajapiLogo } from "@majapisoftwares/ui/patterns/majapi-logo";
 import { Button } from "@majapisoftwares/ui/components/button";
 import { useMessages } from "@majapisoftwares/ui/lib/i18n";
-import { useDocumentTitle } from "@majapisoftwares/ui/patterns/preferences";
+import { DocumentTitle } from "@majapisoftwares/ui/patterns/preferences";
 import { messages } from "@/messages";
 
 function TextLink({ href, children }: { href: string; children: string }) {
@@ -31,9 +31,10 @@ export function AuthView({
   providerOnly?: boolean;
 }) {
   const t = useMessages(messages);
-  useDocumentTitle(`${mode === "login" ? t.login : t.signup} · Majapi UI`);
   return (
-    <AuthLayout
+    <>
+      <DocumentTitle title={`${mode === "login" ? t.login : t.signup} · Majapi UI`} />
+      <AuthLayout
       brand={
         <>
           <MajapiLogo variant="mark" className="h-5" />
@@ -69,6 +70,7 @@ export function AuthView({
           }
         />
       )}
-    </AuthLayout>
+      </AuthLayout>
+    </>
   );
 }

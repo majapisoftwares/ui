@@ -11,10 +11,6 @@ import {
 import { AppShell } from "@majapisoftwares/ui/patterns/app-shell";
 import { MajapiLogo } from "@majapisoftwares/ui/patterns/majapi-logo";
 import { useMessages } from "@majapisoftwares/ui/lib/i18n";
-import {
-  PreferenceControls,
-  useDocumentTitle,
-} from "@majapisoftwares/ui/patterns/preferences";
 import { messages } from "@/messages";
 import {
   ExampleUserMenu,
@@ -42,9 +38,6 @@ export function CatalogShell({ children }: { children: ReactNode }) {
   const activeId = ((Object.keys(routes) as RouteId[]).find(
     (id) => routes[id] === pathname,
   ) ?? "dashboard") as ShellRouteId;
-  useDocumentTitle(
-    activeId === "dashboard" ? "Majapi UI" : `${t[activeId]} · Majapi UI`,
-  );
 
   return (
     <AppShell
@@ -94,7 +87,6 @@ export function CatalogShell({ children }: { children: ReactNode }) {
         { label: t[activeId] },
       ]}
       onBreadcrumbNavigate={(href) => router.push(href)}
-      actions={<PreferenceControls />}
       sidebarHeader={<ExampleWorkspaceSwitcher />}
       footer={<ExampleUserMenu />}
       // The dashboard (table) and the chat fill the screen and scroll inside.

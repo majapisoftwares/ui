@@ -48,9 +48,10 @@ import { AuthLayout } from "@majapisoftwares/ui/templates/auth-layout";
 import { LoginForm } from "@majapisoftwares/ui/templates/login-form";
 import { SignupForm } from "@majapisoftwares/ui/templates/signup-form";
 import {
+  DocumentTitle,
   Preferences,
-  PreferenceControls,
 } from "@majapisoftwares/ui/patterns/preferences";
+import { UserMenu } from "@majapisoftwares/ui/patterns/user-menu";
 import { defineMessages, useMessages } from "@majapisoftwares/ui/lib/i18n";
 import "@majapisoftwares/ui/styles.css";
 ```

@@ -24,6 +24,7 @@
       "test:user-menu",
       "test:tooltip",
       "test:popup-width",
+      "test:theme",
       "test:check-table-actions",
       "test:release-plan",
       "lint",
