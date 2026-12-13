@@ -1,8 +1,7 @@
 "use client";
 
-import type * as React from "react";
+import * as React from "react";
 
-import { Badge } from "../components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { cn } from "cn";
 
@@ -12,6 +11,11 @@ export type FilterTabOption = {
   value: string;
 };
 
+/**
+ * Compact tabs that filter a list, each with an optional count. One line that
+ * scrolls sideways on phones and wraps from `md` up; every tab keeps a fixed
+ * height, so a wrapped list never stretches its tabs over the content below.
+ */
 export function FilterTabs({
   className,
   onValueChange,
@@ -23,29 +27,39 @@ export function FilterTabs({
   options: FilterTabOption[];
   value: string;
 }) {
+  const list = React.useRef<HTMLDivElement>(null);
+  // Scrolls only the strip: scrollIntoView would also move the page.
+  React.useEffect(() => {
+    const strip = list.current;
+    const selected = strip?.querySelector<HTMLElement>("[data-selected]");
+    if (!strip || !selected || strip.scrollWidth <= strip.clientWidth) return;
+    strip.scrollLeft =
+      selected.offsetLeft - (strip.clientWidth - selected.offsetWidth) / 2;
+  }, [value]);
   return (
     <Tabs
       value={value}
       onValueChange={(next) => {
-        if (next !== null) onValueChange(next);
+        if (typeof next === "string") onValueChange(next);
       }}
       className={cn("min-w-0 max-w-full", className)}
     >
-      <TabsList className="max-w-full flex-wrap justify-start gap-y-1 group-data-[orientation=horizontal]/tabs:h-auto">
+      <TabsList
+        ref={list}
+        variant="line"
+        className="no-scrollbar scroll-fade-x max-w-full justify-start gap-0.5 overflow-x-auto overscroll-x-contain p-0 group-data-[orientation=horizontal]/tabs:h-auto md:flex-wrap"
+      >
         {options.map((option) => (
           <TabsTrigger
             key={option.value}
             value={option.value}
-            className="flex-none"
+            className="h-7 flex-none gap-1.5 px-2.5 after:hidden group-data-[variant=line]/tabs-list:data-selected:bg-muted"
           >
             {option.label}
             {typeof option.count === "number" && (
-              <Badge
-                className="min-w-5 px-1.5 tabular-nums"
-                variant="secondary"
-              >
+              <span className="text-xs tabular-nums opacity-70">
                 {option.count}
-              </Badge>
+              </span>
             )}
           </TabsTrigger>
         ))}

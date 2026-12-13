@@ -410,6 +410,12 @@ export type DataTableProps<TData extends RowData> = {
   pageSizeOptions?: number[];
   rowCount?: number;
   rowSelectionActions?: (table: TanstackTable<TData>) => React.ReactNode;
+  /**
+   * Shows the search field (with the result count). `false` when the page
+   * searches another way (e.g. a button in `toolbarEnd` opening a dialog);
+   * the footer still counts the rows.
+   */
+  search?: boolean;
   searchPlaceholder?: string;
   /** Persists sorting, filters, columns and page size in localStorage under this key. */
   storageKey?: string;
@@ -1084,6 +1090,7 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
     pageSizeOptions = defaultPageSizeOptions,
     rowCount,
     rowSelectionActions,
+    search = true,
     searchPlaceholder,
     storageKey: storageKeyProp,
     toolbarBelow,
@@ -1645,25 +1652,39 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
         {/* On a phone the search shares its row only with the columns button;
             the page's actions (toolbarEnd, often the primary action) get the
             row below instead of pushing the columns button onto a row alone. */}
-        <div className="flex min-w-0 flex-1 basis-80 flex-wrap items-center gap-2">
-          <InputGroup className="min-w-0 flex-1 basis-64">
-            <InputGroupInput
-              value={globalFilter}
-              onChange={(event) => handleGlobalFilterChange(event.target.value)}
-              placeholder={searchPlaceholder ?? t.search}
-            />
-            <InputGroupAddon className="pl-2">
-              <SearchIcon />
-            </InputGroupAddon>
-            <InputGroupAddon
-              align="inline-end"
-              className="pr-2 whitespace-nowrap"
-            >
-              {formatResultCount(filteredRowCount)}
-            </InputGroupAddon>
-          </InputGroup>
+        <div
+          className={cn(
+            "flex min-w-0 flex-wrap items-center gap-2",
+            search ? "flex-1 basis-80" : "ml-auto",
+          )}
+        >
+          {search ? (
+            <InputGroup className="min-w-0 flex-1 basis-64">
+              <InputGroupInput
+                value={globalFilter}
+                onChange={(event) =>
+                  handleGlobalFilterChange(event.target.value)
+                }
+                placeholder={searchPlaceholder ?? t.search}
+              />
+              <InputGroupAddon className="pl-2">
+                <SearchIcon />
+              </InputGroupAddon>
+              <InputGroupAddon
+                align="inline-end"
+                className="pr-2 whitespace-nowrap"
+              >
+                {formatResultCount(filteredRowCount)}
+              </InputGroupAddon>
+            </InputGroup>
+          ) : null}
           {toolbarEndContent ? (
-            <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:order-last max-sm:basis-full">
+            <div
+              className={cn(
+                "flex max-w-full flex-wrap items-center gap-2",
+                search && "max-sm:order-last max-sm:basis-full",
+              )}
+            >
               {toolbarEndContent}
             </div>
           ) : null}
@@ -1674,7 +1695,6 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
             onResetColumns={resetColumns}
             table={table}
           />
-
         </div>
       </div>
 
