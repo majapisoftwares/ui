@@ -1015,6 +1015,34 @@ function useDataTableInstance<TData extends RowData>(
   return table;
 }
 
+function ColumnContent<TProps>({
+  render,
+  props,
+}: {
+  render: (props: TProps) => React.ReactNode;
+  props: TProps;
+}) {
+  return render(props);
+}
+
+// flexRender uses a `cell`/`header` function as the component type, so columns
+// rebuilt on every render (inline functions, rowActions) would remount the cell
+// and lose its state, such as an open confirmation.
+function renderColumnContent<TProps extends object>(
+  content: Parameters<typeof flexRender<TProps>>[0],
+  props: TProps,
+) {
+  return typeof content === "function" &&
+    !content.prototype?.isReactComponent ? (
+    <ColumnContent
+      render={content as (props: TProps) => React.ReactNode}
+      props={props}
+    />
+  ) : (
+    flexRender(content, props)
+  );
+}
+
 const emptyColumnFilters: ColumnFiltersState = [];
 const emptyColumnSizing: ColumnSizingState = {};
 
@@ -1829,7 +1857,7 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
                       }
                     >
                       {row.getVisibleCells().map((cell, cellIndex) => {
-                        const content = flexRender(
+                        const content = renderColumnContent(
                           cell.column.columnDef.cell,
                           cell.getContext(),
                         );
@@ -2117,7 +2145,10 @@ function DataTableHead<TData extends RowData>({
               />
             ) : (
               <div className="flex h-8 items-center px-0">
-                {flexRender(column.columnDef.header, header.getContext())}
+                {renderColumnContent(
+                  column.columnDef.header,
+                  header.getContext(),
+                )}
               </div>
             )}
           </div>
@@ -2859,6 +2890,12 @@ export function DataTableRowAction({
   confirm?: ConfirmOptions;
 }) {
   const [confirming, setConfirming] = React.useState(false);
+  // What was asked is what gets confirmed: without getRowId a refresh that
+  // reorders rows hands this same button another row's action.
+  const [asked, setAsked] = React.useState<{
+    confirm: ConfirmOptions;
+    onClick: typeof onClick;
+  }>();
   return (
     <>
       <Tooltip>
@@ -2871,7 +2908,14 @@ export function DataTableRowAction({
               aria-label={label}
               aria-haspopup={confirm ? "dialog" : undefined}
               disabled={disabled}
-              onClick={confirm ? () => setConfirming(true) : onClick}
+              onClick={
+                confirm
+                  ? () => {
+                      setAsked({ confirm, onClick });
+                      setConfirming(true);
+                    }
+                  : onClick
+              }
             />
           }
         >
@@ -2881,11 +2925,11 @@ export function DataTableRowAction({
       </Tooltip>
       {confirm ? (
         <ConfirmDialog
-          {...confirm}
-          action={confirm.action ?? label}
+          {...(asked?.confirm ?? confirm)}
+          action={(asked?.confirm ?? confirm).action ?? label}
           open={confirming}
           onOpenChange={setConfirming}
-          onConfirm={() => onClick?.()}
+          onConfirm={() => asked?.onClick?.()}
         />
       ) : null}
     </>

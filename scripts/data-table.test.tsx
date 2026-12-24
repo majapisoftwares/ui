@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
-import { createElement, act, StrictMode, Suspense } from "react";
+import { createElement, act, StrictMode, Suspense, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DataTable, DataTableRowAction } from "../src/patterns/data-table";
 
@@ -295,4 +295,60 @@ test("a dragged column follows the pointer exactly, wherever there is spare room
     assert.equal(table().style.width, "1300px", "beyond the container the table scrolls");
     assert.equal(table().querySelector("[data-slot=table-filler]"), null);
   });
+});
+
+test("a confirmation and cell state survive re-renders with inline columns and rowActions", async () => {
+  const dom = new JSDOM('<html><body><div id="root"></div></body></html>', { url: "https://example.test", pretendToBeVisual: true });
+  const descriptors = new Map<string, PropertyDescriptor | undefined>();
+  for (const key of ["window", "document", "navigator", "HTMLElement", "Element", "Node", "MutationObserver", "NodeFilter", "HTMLFieldSetElement", "HTMLFormElement", "HTMLInputElement", "HTMLButtonElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLAnchorElement", "SVGElement", "Event", "KeyboardEvent", "MouseEvent", "PointerEvent", "FocusEvent", "CustomEvent", "DOMRect", "ResizeObserver", "IntersectionObserver", "HTMLSlotElement", "HTMLIFrameElement", "ShadowRoot", "CSS", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame", "IS_REACT_ACT_ENVIRONMENT"]) {
+    descriptors.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    let value = key === "IS_REACT_ACT_ENVIRONMENT" ? true : dom.window[key as keyof typeof dom.window];
+    if (typeof value === "function" && ["getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame"].includes(key)) value = value.bind(dom.window);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+  }
+  Object.defineProperty(globalThis, "ResizeObserver", { configurable: true, value: class { observe() {} unobserve() {} disconnect() {} } });
+  // jsdom has no Web Animations, which the closing dialog waits for.
+  Object.defineProperty(dom.window.Element.prototype, "getAnimations", { configurable: true, value: () => [] });
+  const root = createRoot(dom.window.document.getElementById("root")!);
+  const removed: string[] = [];
+  type Host = { name: string };
+  function Counter() {
+    const [count, setCount] = useState(0);
+    return createElement("button", { type: "button", "data-counter": true, onClick: () => setCount(count + 1) }, String(count));
+  }
+  // Everything is rebuilt on each call, as in a screen that refreshes itself.
+  const render = (names: string[], tick: number) => createElement(DataTable<Host>, {
+    columns: [
+      { accessorKey: "name", header: () => createElement(Counter), cell: ({ row }) => `${row.original.name} #${tick}` },
+      { id: "state", header: "State", cell: function StateCell() { const [count, setCount] = useState(0); return createElement("button", { type: "button", "data-inline": true, onClick: () => setCount(count + 1) }, String(count)); } },
+    ],
+    data: names.map((name) => ({ name })),
+    lockedStartColumnIds: ["name"],
+    rowActions: (row) => createElement(DataTableRowAction, { icon: createElement("i"), label: "Remove", confirm: { title: `Remove ${row.name}?` }, onClick: () => { removed.push(`${row.name} #${tick}`); } }),
+  });
+  const find = <T extends Element>(selector: string) => dom.window.document.querySelector<T>(selector)!;
+  const dialog = () => find("[role='alertdialog']");
+  try {
+    await act(async () => { root.render(render(["A", "B"], 1)); });
+    await act(async () => { find<HTMLButtonElement>("thead [data-counter]").click(); });
+    await act(async () => { find<HTMLButtonElement>("tbody [data-inline]").click(); });
+    const remove = find<HTMLButtonElement>("tbody button[aria-label='Remove']");
+    await act(async () => { remove.click(); });
+    assert.ok(dialog()?.textContent?.includes("Remove A?"));
+    await act(async () => { root.render(render(["A", "B"], 2)); });
+    assert.ok(dom.window.document.body.textContent?.includes("A #2"), "cells still show the new render's content");
+    assert.ok(dialog()?.textContent?.includes("Remove A?"), "the confirmation stays open");
+    assert.equal(find("tbody button[aria-label='Remove']"), remove, "the row button is not remounted");
+    assert.equal(find("tbody [data-inline]").textContent, "1");
+    assert.equal(find("thead [data-counter]").textContent, "1");
+    // Without getRowId the row ids are positions: the dialog must keep asking about, and remove, what was clicked.
+    await act(async () => { root.render(render(["B", "A"], 3)); });
+    assert.ok(dialog()?.textContent?.includes("Remove A?"), "a reorder never swaps what is being confirmed");
+    const confirm = [...dialog().querySelectorAll("button")].find((b) => b.textContent === "Remove")!;
+    await act(async () => { confirm.click(); });
+    assert.deepEqual(removed, ["A #1"]);
+  } finally {
+    await act(async () => root.unmount()); dom.window.close();
+    for (const [key, descriptor] of descriptors) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key); }
+  }
 });
