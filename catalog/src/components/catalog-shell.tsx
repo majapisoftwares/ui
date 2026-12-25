@@ -69,6 +69,7 @@ export function CatalogShell({ children }: { children: ReactNode }) {
             {
               id: "chat",
               label: t.chat,
+              description: t.chatState,
               icon: <BotIcon />,
               children: [
                 { id: "newChat", label: t.newChat, href: routes.newChat },

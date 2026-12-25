@@ -84,7 +84,7 @@ Adaptações: `MessageScrollerItem` usa `-m-2 p-2` (e `MessageScrollerContent`, 
 
 ## Contextual tool navigation
 
-AppShell navigation items accept optional `children` for one level of related tool views. Only the active tool expands, unless the shell is given `expandChildren`, which keeps every item's views open (the app's whole menu, not one tool at a time). The current destination alone receives aria-current. Navigation closes the mobile sidebar after selection. Sidebar subitems have 44px touch targets on mobile. Use route navigation here; reserve FilterTabs for filters or views of the current dataset. Use `fillHeight` for contained table/chat pages and ordinary page flow for long forms and card collections.
+AppShell navigation items accept optional `children` for one level of related tool views. Only the active tool expands, unless the shell is given `expandChildren`, which keeps every item's views open (the app's whole menu, not one tool at a time). The current destination alone receives aria-current. Navigation closes the mobile sidebar after selection. Sidebar subitems have 44px touch targets on mobile. An item may carry a `description`, a second line under its label for what has to be read at a glance, such as a row's state and until when; the row grows to fit it and both lines truncate. Leave it out when the label alone says enough. Use route navigation here; reserve FilterTabs for filters or views of the current dataset. Use `fillHeight` for contained table/chat pages and ordinary page flow for long forms and card collections.
 
 ## Navegação da página
 

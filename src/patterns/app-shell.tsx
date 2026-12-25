@@ -42,6 +42,8 @@ import { DocumentTitle } from "./preferences";
 export interface NavigationItem {
   id: string;
   label: string;
+  /** A second line under the label, for what the row needs read at a glance (a state, who or when). */
+  description?: string;
   icon?: ReactNode;
   count?: number;
   /** Native destination; preserves open-in-new-tab and modified clicks. */
@@ -227,7 +229,10 @@ function ShellNavigation({
   expandChildren,
   activeId,
   onNavigate,
-}: Pick<AppShellProps, "navigation" | "expandChildren" | "activeId" | "onNavigate">) {
+}: Pick<
+  AppShellProps,
+  "navigation" | "expandChildren" | "activeId" | "onNavigate"
+>) {
   const { isMobile, setOpenMobile } = useSidebar();
   const navigate = (id: string, event: MouseEvent<HTMLElement>) => {
     if (!plainClick(event)) return;
@@ -250,13 +255,31 @@ function ShellNavigation({
               <div className="relative">
                 <SidebarMenuButton
                   isActive={active}
-                  tooltip={item.label}
+                  tooltip={
+                    item.description
+                      ? `${item.label} · ${item.description}`
+                      : item.label
+                  }
+                  className={
+                    item.description
+                      ? "h-auto min-h-11 py-1.5 md:h-auto md:min-h-9"
+                      : undefined
+                  }
                   aria-current={item.id === activeId ? "page" : undefined}
                   render={item.href ? <a href={item.href} /> : undefined}
                   onClick={(event) => navigate(item.id, event)}
                 >
                   <ItemIcon item={item} />
-                  <span>{item.label}</span>
+                  {item.description ? (
+                    <span className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
+                      <span className="truncate">{item.label}</span>
+                      <span className="truncate text-xs font-normal text-muted-foreground">
+                        {item.description}
+                      </span>
+                    </span>
+                  ) : (
+                    <span>{item.label}</span>
+                  )}
                 </SidebarMenuButton>
                 {item.count !== undefined ? (
                   <SidebarMenuBadge>{item.count}</SidebarMenuBadge>

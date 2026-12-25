@@ -120,3 +120,23 @@ test("the shell shows the trail, and on phones one back arrow to the nearest lin
     dom.window.close();
   }
 });
+
+test("a navigation item's description is its second line, and items without one stay a single line", async () => {
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { AppShell } = await import("../src/patterns/app-shell");
+  const html = renderToStaticMarkup(
+    createElement(
+      AppShell,
+      {
+        logo: null,
+        name: "App",
+        activeId: "a",
+        onNavigate: () => undefined,
+        navigation: [{ items: [{ id: "a", label: "Plan", description: "Waiting until 30/12" }, { id: "b", label: "Other" }] }],
+      },
+      null,
+    ),
+  );
+  assert.match(html, /Plan<\/span><span[^>]*>Waiting until 30\/12<\/span>/);
+  assert.equal(html.match(/min-h-11/g)?.length, 1);
+});
