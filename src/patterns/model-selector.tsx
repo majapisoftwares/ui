@@ -1,12 +1,13 @@
 "use client";
 
-import { Fragment } from "react";
-import { ChevronDownIcon } from "lucide-react";
+import { Fragment, useState } from "react";
+import { ChevronDownIcon, ChevronRightIcon, SparklesIcon } from "lucide-react";
 import { useUiMessages } from "../lib/i18n";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -31,6 +32,12 @@ export interface ModelSelectorProps {
   value: string;
   onValueChange: (value: string) => void;
   disabled?: boolean;
+  /**
+   * For a composer that has little room: a borderless button that is only an
+   * icon on phones, and each provider with several models opens inside the menu (a submenu has no
+   * room beside it on a phone).
+   */
+  compact?: boolean;
 }
 
 /**
@@ -42,8 +49,15 @@ export function ModelSelector({
   value,
   onValueChange,
   disabled,
+  compact,
 }: ModelSelectorProps) {
   const messages = useUiMessages();
+  const chosen = providers.find((provider) =>
+    provider.models.some((model) => model.id === value),
+  )?.name;
+  // null until the person opens or closes one: the chosen model's provider shows.
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const open = expanded ?? chosen;
   const current =
     providers
       .flatMap((provider) => provider.models)
@@ -55,40 +69,76 @@ export function ModelSelector({
         render={
           <InputGroupButton
             size="sm"
-            variant="outline"
-            className="h-11 min-w-0 shrink rounded-full md:h-8"
+            variant={compact ? "ghost" : "outline"}
+            className={
+              compact
+                ? "h-11 min-w-11 shrink justify-center rounded-full md:h-8 md:min-w-0"
+                : "h-11 min-w-0 shrink rounded-full md:h-8"
+            }
             aria-label={
               current ? messages.modelIs(current.name) : messages.model
             }
           />
         }
       >
-        <span className="truncate">{current?.name ?? messages.model}</span>
-        <ChevronDownIcon />
+        {compact ? <SparklesIcon className="md:hidden" /> : null}
+        <span className={compact ? "truncate max-md:hidden" : "truncate"}>
+          {current?.name ?? messages.model}
+        </span>
+        <ChevronDownIcon className={compact ? "max-md:hidden" : undefined} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
-        <DropdownMenuRadioGroup
-          value={value}
-          onValueChange={(next) => onValueChange(String(next))}
-        >
-          {providers.map((provider, index) => (
+      <DropdownMenuContent align={compact ? "end" : "start"} className="w-56">
+        {providers.map((provider, index) => {
+          const items = (
+            <DropdownMenuRadioGroup
+              value={value}
+              onValueChange={(next) => onValueChange(String(next))}
+            >
+              {provider.models.map((model) => (
+                <DropdownMenuRadioItem
+                  key={model.id}
+                  value={model.id}
+                  closeOnSelect
+                >
+                  {model.name}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          );
+          const nested = compact && provider.models.length > 1;
+          // Collapsed rows sit together; a separator only splits them from the flat groups.
+          const separated =
+            index > 0 && !(nested && providers[index - 1].models.length > 1);
+          return (
             <Fragment key={provider.name}>
-              {index > 0 ? <DropdownMenuSeparator /> : null}
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>{provider.name}</DropdownMenuLabel>
-                {provider.models.map((model) => (
-                  <DropdownMenuRadioItem
-                    key={model.id}
-                    value={model.id}
-                    closeOnSelect
+              {separated ? <DropdownMenuSeparator /> : null}
+              {nested ? (
+                <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    closeOnSelect={false}
+                    aria-expanded={open === provider.name}
+                    onSelect={() =>
+                      setExpanded(open === provider.name ? "" : provider.name)
+                    }
                   >
-                    {model.name}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuGroup>
+                    {provider.name}
+                    {open === provider.name ? (
+                      <ChevronDownIcon className="ml-auto" />
+                    ) : (
+                      <ChevronRightIcon className="ml-auto" />
+                    )}
+                  </DropdownMenuItem>
+                  {open === provider.name ? items : null}
+                </DropdownMenuGroup>
+              ) : (
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>{provider.name}</DropdownMenuLabel>
+                  {items}
+                </DropdownMenuGroup>
+              )}
             </Fragment>
-          ))}
-        </DropdownMenuRadioGroup>
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );
