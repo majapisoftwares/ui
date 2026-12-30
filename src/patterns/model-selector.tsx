@@ -56,14 +56,14 @@ export function ModelSelector({
           <InputGroupButton
             size="sm"
             variant="outline"
-            className="h-11 rounded-full md:h-8"
+            className="h-11 min-w-0 shrink rounded-full md:h-8"
             aria-label={
               current ? messages.modelIs(current.name) : messages.model
             }
           />
         }
       >
-        {current?.name ?? messages.model}
+        <span className="truncate">{current?.name ?? messages.model}</span>
         <ChevronDownIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
