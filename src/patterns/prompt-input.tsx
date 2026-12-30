@@ -424,7 +424,7 @@ export function PromptInput({
           className={cn(
             "max-h-48 min-h-12 px-4 pt-3.5",
             inline &&
-              "order-2 min-h-11 min-w-0 flex-1 basis-0 px-2 py-2.5 md:py-3 max-md:group-focus-within/input-group:order-none max-md:group-focus-within/input-group:min-h-14 max-md:group-focus-within/input-group:basis-auto max-md:group-focus-within/input-group:px-4 max-md:group-focus-within/input-group:pt-3.5 max-md:group-focus-within/input-group:pb-2.5",
+              "order-2 min-h-11 min-w-40 flex-1 basis-0 px-2 py-2.5 md:py-3 max-md:group-focus-within/input-group:order-none max-md:group-focus-within/input-group:min-h-14 max-md:group-focus-within/input-group:basis-auto max-md:group-focus-within/input-group:px-4 max-md:group-focus-within/input-group:pt-3.5 max-md:group-focus-within/input-group:pb-2.5",
             // Without the attach button the text starts the row: it keeps the field's own inset.
             inline && !attachments && "pl-4",
           )}
