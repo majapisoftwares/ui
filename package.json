@@ -1,6 +1,6 @@
 {
   "name": "@majapisoftwares/ui",
-  "version": "7.9.2",
+  "version": "7.10.0",
   "description": "Shared Majapi UI and UX standards based on shadcn/ui",
   "publishConfig": {
     "access": "public"
