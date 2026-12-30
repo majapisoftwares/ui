@@ -77,7 +77,11 @@ export function ModelSelector({
               <DropdownMenuGroup>
                 <DropdownMenuLabel>{provider.name}</DropdownMenuLabel>
                 {provider.models.map((model) => (
-                  <DropdownMenuRadioItem key={model.id} value={model.id}>
+                  <DropdownMenuRadioItem
+                    key={model.id}
+                    value={model.id}
+                    closeOnSelect
+                  >
                     {model.name}
                   </DropdownMenuRadioItem>
                 ))}
@@ -133,7 +137,11 @@ export function EffortSelector({
             onValueChange={(next) => onValueChange(String(next))}
           >
             {efforts.map((effort) => (
-              <DropdownMenuRadioItem key={effort.id} value={effort.id}>
+              <DropdownMenuRadioItem
+                key={effort.id}
+                value={effort.id}
+                closeOnSelect
+              >
                 {effort.name}
               </DropdownMenuRadioItem>
             ))}

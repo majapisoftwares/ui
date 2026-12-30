@@ -476,7 +476,7 @@ export function PromptInput({
               "ml-auto flex min-w-0 flex-1 items-center justify-end gap-2",
               // In one row the actions take only their room, unless one fills (a recording wave, in the field's place).
               inline &&
-                "order-3 mr-1.5 mb-1.5 ml-0 flex-none has-[[data-fill]]:flex-1 max-md:[&_[data-slot=button]]:h-8 max-md:[&_[data-slot=button][data-size^=icon]]:w-8 max-md:group-focus-within/input-group:order-none max-md:group-focus-within/input-group:mr-0 max-md:group-focus-within/input-group:mb-0 max-md:group-focus-within/input-group:ml-auto max-md:group-focus-within/input-group:flex-1 max-md:group-focus-within/input-group:[&_[data-slot=button]]:h-11 max-md:group-focus-within/input-group:[&_[data-slot=button][data-size^=icon]]:w-11",
+                "order-3 mr-1.5 mb-1.5 flex-none has-[[data-fill]]:flex-1 max-md:[&_[data-slot=button]]:h-8 max-md:[&_[data-slot=button][data-size^=icon]]:w-8 max-md:group-focus-within/input-group:order-none max-md:group-focus-within/input-group:mr-0 max-md:group-focus-within/input-group:mb-0 max-md:group-focus-within/input-group:ml-auto max-md:group-focus-within/input-group:flex-1 max-md:group-focus-within/input-group:[&_[data-slot=button]]:h-11 max-md:group-focus-within/input-group:[&_[data-slot=button][data-size^=icon]]:w-11",
             )}
           >
             {actions}
