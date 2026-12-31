@@ -1,7 +1,12 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { ChevronDownIcon, ChevronRightIcon, SparklesIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  SparklesIcon,
+} from "lucide-react";
 import { useUiMessages } from "../lib/i18n";
 import {
   DropdownMenu,
@@ -19,6 +24,8 @@ import { InputGroupButton } from "../components/ui/input-group";
 export interface ModelOption {
   id: string;
   name: string;
+  /** What a compact selector's closed button says on phones, where the name doesn't fit. */
+  short?: string;
 }
 
 export interface ModelProvider {
@@ -33,8 +40,8 @@ export interface ModelSelectorProps {
   onValueChange: (value: string) => void;
   disabled?: boolean;
   /**
-   * For a composer that has little room: a borderless button that is only an
-   * icon on phones, and each provider with several models opens inside the menu (a submenu has no
+   * For a composer that has little room: a borderless button that shows the
+   * option's short name on phones (only an icon without one), and each provider with several models opens inside the menu (a submenu has no
    * room beside it on a phone).
    */
   compact?: boolean;
@@ -63,7 +70,12 @@ export function ModelSelector({
       .flatMap((provider) => provider.models)
       .find((m) => m.id === value) ?? providers[0]?.models[0];
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      // A reopened menu shows what is selected, not what was last browsed.
+      onOpenChange={(shown) => {
+        if (!shown) setExpanded(null);
+      }}
+    >
       <DropdownMenuTrigger
         disabled={disabled}
         render={
@@ -81,13 +93,26 @@ export function ModelSelector({
           />
         }
       >
-        {compact ? <SparklesIcon className="md:hidden" /> : null}
+        {!compact ? null : current?.short ? (
+          <span className="max-w-24 truncate md:hidden">{current.short}</span>
+        ) : (
+          <SparklesIcon className="md:hidden" />
+        )}
         <span className={compact ? "truncate max-md:hidden" : "truncate"}>
           {current?.name ?? messages.model}
         </span>
         <ChevronDownIcon className={compact ? "max-md:hidden" : undefined} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={compact ? "end" : "start"} className="w-56">
+      {/* A compact trigger sits at the foot of the screen, where the room below may be
+          the phone keyboard's. The height cap keeps an opened provider from outgrowing
+          the room above, which would flip the menu down into it. */}
+      <DropdownMenuContent
+        side={compact ? "top" : "bottom"}
+        align={compact ? "end" : "start"}
+        className={
+          compact ? "max-h-[min(var(--available-height),18rem)] w-56" : "w-56"
+        }
+      >
         {providers.map((provider, index) => {
           const items = (
             <DropdownMenuRadioGroup
@@ -122,11 +147,16 @@ export function ModelSelector({
                     }
                   >
                     {provider.name}
-                    {open === provider.name ? (
-                      <ChevronDownIcon className="ml-auto" />
-                    ) : (
-                      <ChevronRightIcon className="ml-auto" />
-                    )}
+                    <span className="ml-auto flex items-center gap-2">
+                      {chosen === provider.name && open !== provider.name ? (
+                        <CheckIcon />
+                      ) : null}
+                      {open === provider.name ? (
+                        <ChevronDownIcon />
+                      ) : (
+                        <ChevronRightIcon />
+                      )}
+                    </span>
                   </DropdownMenuItem>
                   {open === provider.name ? items : null}
                 </DropdownMenuGroup>
